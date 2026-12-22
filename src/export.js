@@ -1,13 +1,13 @@
 // A4 invoice → PNG / PDF, saved to the phone (Android) or downloaded (web).
-import { invoiceA4Body } from './print.js';
+import { invoiceA4Body } from './a4styles.js';
 
 const isNative = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 
-async function renderCanvas(sale, shop) {
+async function renderCanvas(sale, shop, style) {
   const { default: html2canvas } = await import('html2canvas');
   const host = document.createElement('div');
   host.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#fff;z-index:-1';
-  host.innerHTML = invoiceA4Body(sale, shop, true);
+  host.innerHTML = invoiceA4Body(sale, shop, true, style);
   document.body.appendChild(host);
   try {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
@@ -15,8 +15,8 @@ async function renderCanvas(sale, shop) {
   } finally { host.remove(); }
 }
 
-async function toBlob(sale, shop, kind) {
-  const canvas = await renderCanvas(sale, shop);
+async function toBlob(sale, shop, kind, style) {
+  const canvas = await renderCanvas(sale, shop, style);
   if (kind === 'png') return new Promise((res) => canvas.toBlob(res, 'image/png'));
   const { jsPDF } = await import('jspdf');
   const pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' });
@@ -42,8 +42,8 @@ const blobToBase64 = (blob) => new Promise((res, rej) => {
 });
 
 /** Returns a short text saying where the file went. */
-export async function saveInvoiceFile(sale, shop, kind) {
-  const blob = await toBlob(sale, shop, kind);
+export async function saveInvoiceFile(sale, shop, kind, style) {
+  const blob = await toBlob(sale, shop, kind, style || shop.a4Style || 'emerald');
   const name = `${String(sale.invoiceNo).replace(/[^\w.-]+/g, '_')}.${kind}`;
   if (!isNative()) {
     const a = document.createElement('a');

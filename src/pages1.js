@@ -1,9 +1,10 @@
 import { t } from './i18n.js';
-import { S, dayKey, customerBalance, totalDue, saveProduct, deleteProduct, findByBarcode, completeSale, saveCustomer, savePayment } from './store.js';
+import { S, dayKey, customerBalance, totalDue, saveProduct, deleteProduct, findByBarcode, completeSale, saveCustomer, savePayment, saveShop } from './store.js';
 import { $, $$, esc, toast, modal, confirmBox, num, fmtDate, fmtTime, catLabel, CATS, UNITS, bnDigits } from './ui.js';
 import { money, receiptHTML, printHTML, receiptText } from './print.js';
 import { openScanner } from './scan.js';
 import { saveInvoiceFile } from './export.js';
+import { A4_STYLES, invoiceA4Doc } from './a4styles.js';
 import { isNative, printReceiptBT } from './btprint.js';
 import { loadCatalog, searchCatalog, catalogToProduct } from './catalog.js';
 
@@ -327,23 +328,46 @@ export function posPage(root) {
 
 /* =============== INVOICE VIEW =============== */
 export function showInvoice(sale, autoPrint) {
-  const html = receiptHTML(sale, S.shop, S.shop.paper);
+  const thermal = receiptHTML(sale, S.shop, S.shop.paper);
+  let mode = autoPrint ? 'thermal' : (S.shop.invView || 'thermal'); // 'thermal' | 'a4'
+  let style = S.shop.a4Style || 'emerald';
   modal(`<h2>${t('invoice')} ${esc(sale.invoiceNo)}</h2>
-    <iframe id="pv" style="width:100%;height:46vh;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe>
+    <div class="seg" style="margin-bottom:8px"><button data-v="thermal">🧾 ${S.shop.paper === '58' ? '58' : '80'} mm</button><button data-v="a4">📄 A4</button></div>
+    <div id="styles" class="chips" style="margin-bottom:8px"></div>
+    <div id="pvw" style="width:100%;height:46vh;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:auto;position:relative"><iframe id="pv" style="border:0;background:#fff"></iframe></div>
     <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn grow" id="pdf">📄 ${t('savePdf')} (A4)</button><button class="btn grow" id="png">🖼 ${t('savePng')} (A4)</button></div>
     <div class="row" style="margin-top:8px"><button class="btn grow" id="cl">${t('close')}</button><button class="btn" id="sh">${t('share')}</button><button class="btn primary grow" id="pr">🖨 ${t('printInvoice')}</button></div>`, ({ el, close }) => {
-    const fr = $('#pv', el); fr.srcdoc = html;
+    const fr = $('#pv', el), box = $('#pvw', el);
+    const draw = () => {
+      $$('[data-v]', el).forEach((x) => x.classList.toggle('on', x.dataset.v === mode));
+      $('#styles', el).style.display = mode === 'a4' ? '' : 'none';
+      $('#styles', el).innerHTML = A4_STYLES.map((st) => `<button class="chip ${st.id === style ? 'on' : ''}" data-st="${st.id}"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,${st.a},${st.b});margin-right:5px"></span>${st.name}</button>`).join('');
+      $$('[data-st]', el).forEach((b) => (b.onclick = async () => { style = b.dataset.st; S.shop.a4Style = style; await saveShop(); draw(); }));
+      if (mode === 'a4') {
+        const k = Math.min(1, (box.clientWidth - 2) / 794);
+        fr.style.cssText = `border:0;background:#fff;width:794px;height:1123px;transform:scale(${k});transform-origin:0 0`;
+        box.style.height = Math.min(window.innerHeight * 0.5, 1123 * k) + 'px';
+        fr.srcdoc = invoiceA4Doc(sale, S.shop, style);
+      } else {
+        fr.style.cssText = 'border:0;background:#fff;width:100%;height:100%';
+        box.style.height = '46vh';
+        fr.srcdoc = thermal;
+      }
+    };
+    $$('[data-v]', el).forEach((b) => (b.onclick = async () => { mode = b.dataset.v; S.shop.invView = mode; await saveShop(); draw(); }));
+    draw();
     $('#cl', el).onclick = close;
     ['pdf', 'png'].forEach((k) => ($('#' + k, el).onclick = async () => {
-      try { toast(t('preparing')); const where = await saveInvoiceFile(sale, S.shop, k); toast(`${t('savedTo')}: ${where}`); }
+      try { toast(t('preparing')); const where = await saveInvoiceFile(sale, S.shop, k, style); toast(`${t('savedTo')}: ${where}`); }
       catch (e) { toast(`${t('saveFail')}: ${e.message || e}`, true); }
     }));
     $('#pr', el).onclick = async () => {
+      if (mode === 'a4') { try { await printHTML(invoiceA4Doc(sale, S.shop, style)); } catch (e) { toast(String(e.message || e), true); } return; }
       if (isNative() && S.shop.btAddress) {
         try { toast(t('rxReading')); await printReceiptBT(sale, S.shop); toast(t('printed')); return; }
         catch (e) { toast(`${t('btFail')}: ${e.message || e}. ${t('btFallback')}`, true); }
       }
-      try { await printHTML(html); } catch (e) { toast(String(e.message || e), true); }
+      try { await printHTML(thermal); } catch (e) { toast(String(e.message || e), true); }
     };
     $('#sh', el).onclick = async () => { const txt = receiptText(sale, S.shop); if (navigator.share) { try { await navigator.share({ text: txt }); } catch {} } else { await navigator.clipboard?.writeText(txt); toast(t('done')); } };
     if (autoPrint) setTimeout(() => $('#pr', el).click(), 400);
