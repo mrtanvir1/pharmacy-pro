@@ -14,6 +14,7 @@ import java.util.List;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(FileSaverPlugin.class);
         super.onCreate(savedInstanceState);
         List<String> need = new ArrayList<>();
         if (Build.VERSION.SDK_INT >= 31) {
@@ -22,6 +23,7 @@ public class MainActivity extends BridgeActivity {
         } else {
             need.add(Manifest.permission.ACCESS_FINE_LOCATION);
         }
+        if (Build.VERSION.SDK_INT < 29) need.add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
         List<String> missing = new ArrayList<>();
         for (String p : need) {
             if (ContextCompat.checkSelfPermission(this, p) != PackageManager.PERMISSION_GRANTED) missing.add(p);

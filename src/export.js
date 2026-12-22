@@ -52,13 +52,15 @@ export async function saveInvoiceFile(sale, shop, kind, style) {
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     return name;
   }
-  const { Filesystem, Directory } = await import('@capacitor/filesystem');
   const data = await blobToBase64(blob);
   try {
-    await Filesystem.writeFile({ path: `PharmacyPro/${name}`, data, directory: Directory.Documents, recursive: true });
-    return `Documents/PharmacyPro/${name}`;
+    const { registerPlugin } = await import('@capacitor/core');
+    const FileSaver = registerPlugin('FileSaver');
+    const r = await FileSaver.save({ name, data, mime: kind === 'png' ? 'image/png' : 'application/pdf', folder: kind === 'png' ? 'Pictures' : 'Documents' });
+    return r.path;
   } catch (e) {
-    // Public storage refused → write to app cache and open the Share sheet (user picks Save to Files / WhatsApp / Drive…).
+    // Last resort only: if direct saving fails, open the Share sheet so the file is not lost.
+    const { Filesystem, Directory } = await import('@capacitor/filesystem');
     const w = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache });
     const { Share } = await import('@capacitor/share');
     await Share.share({ title: name, files: [w.uri], dialogTitle: name });

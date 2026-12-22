@@ -35,7 +35,8 @@ jobs:
         run: |
           f=android/app/src/main/AndroidManifest.xml
           sed -i 's#<application#<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />\n    <application#' "$f"
-          cp android-overrides/MainActivity.java android/app/src/main/java/com/pharmacypro/app/MainActivity.java
+          cp android-overrides/MainActivity.java android-overrides/FileSaverPlugin.java android/app/src/main/java/com/pharmacypro/app/
+          sed -i 's#<application#<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />\n    <application#' "$f"
       - name: App icon
         run: cp -r android-overrides/res/. android/app/src/main/res/
       - run: npx cap sync android
