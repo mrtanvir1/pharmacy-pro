@@ -2,7 +2,15 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths-ignore:
+      - 'README.md'
+      - 'firestore.rules'
+permissions:
+  contents: write
+concurrency:
+  group: apk
+  cancel-in-progress: true
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -19,11 +27,11 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx cap add android
-      - name: Allow camera permission
+      - name: Camera permission
         run: |
           f=android/app/src/main/AndroidManifest.xml
           sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application#' "$f"
-      - name: Add Bluetooth permission request (for thermal printer)
+      - name: Bluetooth permission request (thermal printer)
         run: |
           f=android/app/src/main/AndroidManifest.xml
           sed -i 's#<application#<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />\n    <application#' "$f"
@@ -32,7 +40,15 @@ jobs:
       - name: Build debug APK
         working-directory: android
         run: ./gradlew assembleDebug
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk pharmacy-pro.apk
       - uses: actions/upload-artifact@v4
         with:
           name: pharmacy-pro-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: pharmacy-pro.apk
+      - name: Publish APK to Releases (direct download link)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view apk-latest >/dev/null 2>&1 || gh release create apk-latest --title "Pharmacy Pro APK (latest)" --notes "Latest Android build. Download pharmacy-pro.apk and install." --latest
+          gh release upload apk-latest pharmacy-pro.apk --clobber
