@@ -36,6 +36,8 @@ jobs:
           f=android/app/src/main/AndroidManifest.xml
           sed -i 's#<application#<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />\n    <application#' "$f"
           cp android-overrides/MainActivity.java android/app/src/main/java/com/pharmacypro/app/MainActivity.java
+      - name: App icon
+        run: cp -r android-overrides/res/. android/app/src/main/res/
       - run: npx cap sync android
       - name: Build debug APK
         working-directory: android
