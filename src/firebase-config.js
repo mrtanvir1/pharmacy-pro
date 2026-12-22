@@ -10,12 +10,12 @@
 //  "developer mode" (no login) so you can test everything.
 // ============================================================
 export const firebaseConfig = {
-  apiKey: 'YOUR_API_KEY',
-  authDomain: 'YOUR_PROJECT.firebaseapp.com',
-  projectId: 'YOUR_PROJECT_ID',
-  storageBucket: 'YOUR_PROJECT.appspot.com',
-  messagingSenderId: 'YOUR_SENDER_ID',
-  appId: 'YOUR_APP_ID',
+  apiKey: 'AIzaSyCPg_9_ygmD40I0G3ZUm3pxSzt5mDxSHEs',
+  authDomain: 'pharmacy-pro-a5f64.firebaseapp.com',
+  projectId: 'pharmacy-pro-a5f64',
+  storageBucket: 'pharmacy-pro-a5f64.firebasestorage.app',
+  messagingSenderId: '342365929111',
+  appId: '1:342365929111:web:3a3030ff2be8f7f12c33d2',
 };
 
 // If an approved user stays offline longer than this, the app asks for one online check.
