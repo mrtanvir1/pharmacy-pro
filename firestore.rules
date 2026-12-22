@@ -1,0 +1,24 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Each user can create ONLY their own profile, and only as "pending".
+    // Only admins can approve / block / set expiry.
+    match /users/{uid} {
+      allow create: if request.auth != null && request.auth.uid == uid
+                    && request.resource.data.status == 'pending';
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow update, delete: if isAdmin();
+    }
+
+    // Admin list: managed manually from the Firebase console.
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+  }
+}

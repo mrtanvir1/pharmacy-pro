@@ -1,0 +1,8 @@
+{
+  "appId": "com.pharmacypro.app",
+  "appName": "Pharmacy Pro",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false
+  }
+}

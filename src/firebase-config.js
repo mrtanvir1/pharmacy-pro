@@ -1,0 +1,24 @@
+// ============================================================
+//  Firebase settings (used ONLY for registration & approval).
+//  1. Go to https://console.firebase.google.com  → create a project
+//  2. Build → Authentication → enable "Email/Password"
+//  3. Build → Firestore Database → create database
+//  4. Project settings → Your apps → Web app → copy the config below
+//  5. Paste the rules from firestore.rules into Firestore → Rules
+//
+//  Until you replace the values below, the app runs in open
+//  "developer mode" (no login) so you can test everything.
+// ============================================================
+export const firebaseConfig = {
+  apiKey: 'YOUR_API_KEY',
+  authDomain: 'YOUR_PROJECT.firebaseapp.com',
+  projectId: 'YOUR_PROJECT_ID',
+  storageBucket: 'YOUR_PROJECT.appspot.com',
+  messagingSenderId: 'YOUR_SENDER_ID',
+  appId: 'YOUR_APP_ID',
+};
+
+// If an approved user stays offline longer than this, the app asks for one online check.
+export const OFFLINE_GRACE_DAYS = 30;
+
+export const isConfigured = () => !String(firebaseConfig.apiKey).startsWith('YOUR_');

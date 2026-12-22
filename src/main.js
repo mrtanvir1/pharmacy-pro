@@ -1,0 +1,87 @@
+import './style.css';
+import { t } from './i18n.js';
+import { S, loadAll } from './store.js';
+import { $, $$, esc } from './ui.js';
+import { checkAccess, registerUser, loginUser, logoutUser } from './license.js';
+import { dashboard, stockPage, posPage, duePage, productForm } from './pages1.js';
+import { rxPage, reportPage, settingsPage } from './pages2.js';
+import { Capacitor } from '@capacitor/core';
+
+const PAGES = [
+  ['dash', '🏠', dashboard], ['pos', '🛒', posPage], ['stock', '💊', stockPage], ['due', '📒', duePage],
+  ['rx', '📝', rxPage], ['report', '📊', reportPage], ['settings', '⚙️', settingsPage],
+];
+let cur = 'dash';
+
+function shell() {
+  const root = $('#root');
+  const nav = (cls) => PAGES.map(([k, ic]) => `<button class="${cls} ${k === cur ? 'on' : ''}" data-p="${k}"><span class="ic">${ic}</span><span>${t(k)}</span></button>`).join('');
+  const mobile = PAGES.filter(([k]) => k !== 'settings').slice(0, 5);
+  root.innerHTML = `<div class="app">
+    <aside class="side"><div class="brand"><div class="logo">💊</div><div><b>${esc(S.shop.shopName || t('appName'))}</b><small>${esc(S.shop.owner || '')}</small></div></div>${nav('nav-i')}</aside>
+    <main class="content"><header class="top"><h1>${PAGES.find((p) => p[0] === cur)[1]} ${t(cur)}<small>${esc(S.shop.shopName || t('appName'))}</small></h1>
+      <button class="tb" id="lg">${S.ui.lang === 'bn' ? 'EN' : 'বাং'}</button><button class="tb" id="st">⚙️</button></header>
+      <div class="page" id="page"></div></main>
+    <nav class="bottom">${mobile.map(([k, ic]) => `<button class="${k === cur ? 'on' : ''}" data-p="${k}"><span class="ic">${ic}</span>${t(k)}</button>`).join('')}</nav></div>`;
+  $$('[data-p]', root).forEach((b) => (b.onclick = () => go(b.dataset.p)));
+  $('#st', root).onclick = () => go('settings');
+  $('#lg', root).onclick = async () => { S.ui.lang = S.ui.lang === 'bn' ? 'en' : 'bn'; (await import('./store.js')).saveUI(); render(); };
+  const page = $('#page', root);
+  const fn = PAGES.find((p) => p[0] === cur)[2];
+  fn(page, render);
+}
+const go = (p) => { cur = p; shell(); window.scrollTo(0, 0); };
+window.__go = go;
+export const render = () => shell();
+
+function gate(state, lic) {
+  const root = $('#root');
+  const box = (inner) => (root.innerHTML = `<div class="gate"><div class="box"><div class="logo">💊</div><h1>${t('appName')}</h1>${inner}</div></div>`);
+  const msg = { pending: ['pendingTitle', 'pendingText'], blocked: ['blockedTitle', 'blockedText'], expired: ['blockedTitle', 'expiredText'], needOnline: ['pendingTitle', 'needOnline'] }[state];
+  if (msg) {
+    box(`<p class="sub"><b>${t(msg[0])}</b><br>${t(msg[1])}</p>${lic ? `<p class="sub">${esc(lic.email || '')}</p>` : ''}
+      <button class="btn primary block" id="re">${t('checkAgain')}</button><button class="btn block" id="lo" style="margin-top:8px">${t('logout')}</button>`);
+    $('#re', root).onclick = start;
+    $('#lo', root).onclick = async () => { await logoutUser(); start(); };
+    return;
+  }
+  let mode = 'login';
+  const draw = () => {
+    box(`<p class="sub">${t('activate')}</p>
+      <div class="seg" style="display:flex;margin-bottom:8px"><button class="grow ${mode === 'login' ? 'on' : ''}" data-m="login">${t('login')}</button><button class="grow ${mode === 'reg' ? 'on' : ''}" data-m="reg">${t('register')}</button></div>
+      ${mode === 'reg' ? `<label class="f">${t('yourName')}</label><input class="inp" id="nm"><label class="f">${t('shopName')}</label><input class="inp" id="sp"><label class="f">${t('phone')}</label><input class="inp" id="ph" inputmode="tel">` : ''}
+      <label class="f">${t('email')}</label><input class="inp" id="em" type="email" autocomplete="username"><label class="f">${t('password')}</label><input class="inp" id="pw" type="password" autocomplete="current-password">
+      <button class="btn primary block" id="go" style="margin-top:14px">${mode === 'reg' ? t('register') : t('login')}</button>`);
+    $$('[data-m]', root).forEach((b) => (b.onclick = () => { mode = b.dataset.m; draw(); }));
+    $('#go', root).onclick = async () => {
+      const em = $('#em', root).value.trim(), pw = $('#pw', root).value;
+      if (!em || pw.length < 6) return toastMsg(t('fillAll'), true);
+      if (!navigator.onLine) return toastMsg(t('needInternet'), true);
+      try {
+        if (mode === 'reg') {
+          const nm = $('#nm', root).value.trim(); if (!nm) return toastMsg(t('fillAll'), true);
+          await registerUser({ name: nm, email: em, password: pw, shop: $('#sp', root).value.trim(), phone: $('#ph', root).value.trim() });
+        } else await loginUser(em, pw);
+        start();
+      } catch (e) { toastMsg(e.message === 'noProfile' ? t('noProfile') : /email-already/.test(e.code || '') ? 'Email already used' : t('wrongCreds'), true); }
+    };
+  };
+  const toastMsg = (m, bad) => { const h = $('#toast'); const el = document.createElement('div'); el.className = 't' + (bad ? ' bad' : ''); el.textContent = m; h.appendChild(el); setTimeout(() => el.remove(), 2500); };
+  draw();
+}
+
+async function start() {
+  await loadAll();
+  const { state, lic } = await checkAccess();
+  $('#boot')?.remove();
+  if (state === 'open' || state === 'ok') {
+    if (!S.shop.shopName && !S.products.length && state === 'open') cur = 'dash';
+    shell();
+  } else gate(state, lic);
+}
+
+if ('serviceWorker' in navigator && !Capacitor.isNativePlatform() && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+window.addEventListener('online', () => { /* re-verify silently on reconnect */ checkAccess().then(({ state }) => { if (state !== 'ok' && state !== 'open') start(); }); });
+start();

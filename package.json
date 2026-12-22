@@ -1,0 +1,26 @@
+{
+  "name": "pharmacy-pro",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "cap:sync": "npx cap sync android"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.11",
+    "vite": "^5.4.21"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capgo/capacitor-printer": "^7.0.14",
+    "@e-is/capacitor-bluetooth-serial": "^7.0.1",
+    "@zxing/browser": "^0.2.1",
+    "@zxing/library": "^0.23.0",
+    "firebase": "^10.14.1",
+    "tesseract.js": "^5.1.1"
+  }
+}
