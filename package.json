@@ -16,11 +16,15 @@
   "dependencies": {
     "@capacitor/android": "^7.6.11",
     "@capacitor/core": "^7.6.11",
+    "@capacitor/filesystem": "^7.1.9",
+    "@capacitor/share": "^7.0.4",
     "@capgo/capacitor-printer": "^7.0.14",
     "@e-is/capacitor-bluetooth-serial": "^7.0.1",
     "@zxing/browser": "^0.2.1",
     "@zxing/library": "^0.23.0",
     "firebase": "^10.14.1",
+    "html2canvas": "^1.4.1",
+    "jspdf": "^2.5.2",
     "tesseract.js": "^5.1.1"
   }
 }

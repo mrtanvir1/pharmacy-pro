@@ -20,7 +20,7 @@ export function rxPage(root) {
     $('#hist', root).innerHTML = S.prescriptions.length
       ? Object.entries(by).map(([name, list]) => {
           const tally = {};
-          list.forEach((r) => r.items.forEach((i) => (tally[i.name] = (tally[i.name] || 0) + i.qty)));
+          list.forEach((r) => r.items.forEach((i) => (tally[i.name] = (tally[i.name] || 0) + i.qty * (i.per || 1))));
           return `<div class="li"><div class="av">${esc(name[0] || '?').toUpperCase()}</div><div class="grow"><div class="t">${esc(name)} <span class="badge b-mut">${list.length}</span></div>
             <div class="s">${Object.entries(tally).map(([n, q]) => `${esc(n)} ×${q}`).join(', ') || '—'}</div>
             <div class="s">${fmtDate(list[list.length - 1].date)}</div></div></div>`;
@@ -90,7 +90,7 @@ export function reportPage(root) {
     const items = {};
     let profit = 0;
     sales.forEach((s) => {
-      s.items.forEach((i) => { const r = (items[i.name] = items[i.name] || { name: i.name, qty: 0, amt: 0 }); r.qty += i.qty; r.amt += i.qty * i.price; profit += (i.price - (i.buy || 0)) * i.qty; });
+      s.items.forEach((i) => { const r = (items[i.name] = items[i.name] || { name: i.name, qty: 0, amt: 0 }); r.qty += i.qty * (i.per || 1); r.amt += i.qty * i.price; profit += (i.price - (i.buy || 0)) * i.qty; });
       profit -= s.discount || 0;
     });
     const sum = (k) => sales.reduce((a, s) => a + (Number(s[k]) || 0), 0);

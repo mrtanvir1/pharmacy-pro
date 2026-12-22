@@ -82,7 +82,7 @@ export function customerBalance(id) {
 export const totalDue = () => S.customers.reduce((a, c) => a + Math.max(0, customerBalance(c.id)), 0);
 
 /** Completes a sale: reduces stock, stores invoice, returns the sale. */
-export async function completeSale({ items, type, customer, patientName, discount, paid }) {
+export async function completeSale({ items, type, customer, patientName, discount, paid, walkName, walkPhone }) {
   const subtotal = items.reduce((a, i) => a + i.qty * i.price, 0);
   const disc = Math.min(Math.max(Number(discount) || 0, 0), subtotal);
   const total = subtotal - disc;
@@ -99,9 +99,10 @@ export async function completeSale({ items, type, customer, patientName, discoun
     dayKey: dayKey(now),
     type,
     customerId: customer ? customer.id : null,
-    customerName: customer ? customer.name : '',
+    customerName: customer ? customer.name : String(walkName || '').trim(),
+    customerPhone: customer ? customer.phone || '' : String(walkPhone || '').trim(),
     patientName: patientName || '',
-    items: items.map((i) => ({ pid: i.pid, name: i.name, qty: i.qty, price: i.price, buy: i.buy || 0 })),
+    items: items.map((i) => ({ pid: i.pid, name: i.name, qty: i.qty, unit: i.unit || 'pcs', per: i.per || 1, price: i.price, buy: (i.buy || 0) * (i.per || 1) })),
     subtotal, discount: disc, total, paid: Math.min(pd, total), due, change,
   };
   const id = await db.put('sales', sale);
@@ -109,7 +110,7 @@ export async function completeSale({ items, type, customer, patientName, discoun
   S.sales.push(sale);
   for (const it of items) {
     const p = S.products.find((x) => x.id === it.pid);
-    if (p) { p.stock = Math.max(0, (Number(p.stock) || 0) - it.qty); await db.put('products', p); }
+    if (p) { p.stock = Math.max(0, (Number(p.stock) || 0) - it.qty * (it.per || 1)); await db.put('products', p); }
   }
   return sale;
 }

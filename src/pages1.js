@@ -3,6 +3,7 @@ import { S, dayKey, customerBalance, totalDue, saveProduct, deleteProduct, findB
 import { $, $$, esc, toast, modal, confirmBox, num, fmtDate, fmtTime, catLabel, CATS, UNITS, bnDigits } from './ui.js';
 import { money, receiptHTML, printHTML, receiptText } from './print.js';
 import { openScanner } from './scan.js';
+import { saveInvoiceFile } from './export.js';
 import { isNative, printReceiptBT } from './btprint.js';
 import { loadCatalog, searchCatalog, catalogToProduct } from './catalog.js';
 
@@ -198,16 +199,26 @@ export function stockPage(root) {
 }
 
 /* =============== POS (sell) =============== */
-export const cartState = { items: [], type: 'retail', customerId: null, patient: '', discount: '', paid: '' };
+export const cartState = { items: [], type: 'retail', customerId: null, patient: '', discount: '', paid: '', walkName: '', walkPhone: '' };
+const R2 = (n) => Math.round(n * 100) / 100;
+const perOf = (p) => Math.max(1, Number(p.perBox) || 1);
+/** price of ONE selling unit ('pcs' or 'box') for the current sale type */
+export function unitPrice(p, type, unit) {
+  const base = type === 'wholesale' ? p.wholesale || p.retail || 0 : p.retail || 0;
+  return unit === 'box' ? R2(base * perOf(p)) : base;
+}
+const piecesInCart = (pid, skip) => cartState.items.reduce((a, i) => (i.pid === pid && i !== skip ? a + i.qty * i.per : a), 0);
 
-export function addToCart(p, qty = 1) {
-  const price = cartState.type === 'wholesale' ? p.wholesale || p.retail : p.retail;
-  const ex = cartState.items.find((i) => i.pid === p.id);
+export function addToCart(p, qty = 1, unit = 'pcs') {
+  if (unit === 'box' && perOf(p) <= 1) unit = 'pcs';
+  const per = unit === 'box' ? perOf(p) : 1;
+  const ex = cartState.items.find((i) => i.pid === p.id && i.unit === unit);
   const have = Number(p.stock) || 0;
-  const want = (ex ? ex.qty : 0) + qty;
+  const wantPieces = piecesInCart(p.id) + qty * per;
   if (have <= 0) { toast(`${p.name}: ${t('outOfStock')}`, true); return false; }
-  if (want > have) { toast(`${p.name}: ${t('onlyLeft')} ${have}`, true); return false; }
-  if (ex) ex.qty = want; else cartState.items.push({ pid: p.id, name: p.name, qty, price, buy: p.buy || 0 });
+  if (wantPieces > have) { toast(`${p.name}: ${t('onlyLeft')} ${fmtStock(p)}`, true); return false; }
+  if (ex) ex.qty += qty;
+  else cartState.items.push({ pid: p.id, name: p.name, qty, unit, per, price: unitPrice(p, cartState.type, unit), buy: p.buy || 0 });
   return true;
 }
 
@@ -223,8 +234,12 @@ export function posPage(root) {
   const drawProducts = () => {
     const list = S.products.filter((p) => !q || (p.name + ' ' + (p.generic || '') + ' ' + (p.barcode || '')).toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 60);
     $('#pg', root).innerHTML = list.length ? list.map((p) => `<button class="pcard" data-id="${p.id}"><div class="n">${esc(p.name)}</div><div class="g">${esc(p.generic || '')}</div>
-      <div class="p">${M(C.type === 'wholesale' ? p.wholesale || p.retail : p.retail)}</div><div class="st ${isOut(p) ? 'bad' : isLow(p) ? 'warn' : 'mut'}">${t('stockQty')}: ${p.stock || 0}</div></button>`).join('') : `<div class="empty">${t('noResult')}</div>`;
-    $$('#pg .pcard', root).forEach((b) => (b.onclick = () => { if (addToCart(S.products.find((x) => x.id == b.dataset.id))) drawCart(); }));
+      <div class="p">${M(unitPrice(p, C.type, 'pcs'))}<small> /${t('pcs')}</small></div>${perOf(p) > 1 ? `<div class="p" style="font-size:.85em">${M(unitPrice(p, C.type, 'box'))}<small> /${t('box')}</small></div>` : ''}<div class="st ${isOut(p) ? 'bad' : isLow(p) ? 'warn' : 'mut'}">${t('stockQty')}: ${fmtStock(p)}</div>${perOf(p) > 1 ? `<span class="btn sm" data-box="${p.id}" style="margin-top:6px">${t('addBox')}</span>` : ''}</button>`).join('') : `<div class="empty">${t('noResult')}</div>`;
+    $$('#pg .pcard', root).forEach((b) => (b.onclick = (e) => {
+      const p = S.products.find((x) => x.id == b.dataset.id);
+      const unit = e.target.closest('[data-box]') ? 'box' : 'pcs';
+      if (addToCart(p, 1, unit)) drawCart();
+    }));
   };
   const drawCart = () => {
     const { sub, disc, total } = totals();
@@ -233,8 +248,9 @@ export function posPage(root) {
     const cust = customer();
     $('#cart', root).innerHTML = `
       ${C.items.length ? C.items.map((i, idx) => `<div class="cartrow"><div class="row sp"><span class="nm">${esc(i.name)}</span><button class="btn sm danger" data-rm="${idx}">✕</button></div>
+        ${(() => { const p = S.products.find((x) => x.id === i.pid); return p && perOf(p) > 1 ? `<div class="row" style="margin-top:6px"><div class="seg"><button data-u="${idx}:pcs" class="${i.unit === 'pcs' ? 'on' : ''}">${t('pcs')}</button><button data-u="${idx}:box" class="${i.unit === 'box' ? 'on' : ''}">${t('box')} (${perOf(p)})</button></div></div><div class="mut" style="font-size:.8em;margin-top:4px">${t('perBoxPrice')}: ${M(unitPrice(p, C.type, 'box'))} • ${t('perPcsPrice')}: ${M(unitPrice(p, C.type, 'pcs'))}</div>` : ''; })()}
         <div class="row sp" style="margin-top:6px"><div class="qty"><button data-m="${idx}">−</button><input data-q="${idx}" type="number" value="${i.qty}" inputmode="numeric"><button data-p="${idx}">+</button></div>
-        <span>×</span><input class="inp price-in" data-pr="${idx}" type="number" step="any" value="${i.price}"><b>${M(i.qty * i.price)}</b></div></div>`).join('') : `<div class="empty"><div class="e">🛒</div>${t('emptyCart')}</div>`}
+        <span>${t(i.unit === 'box' ? 'box' : 'pcs')} ×</span><input class="inp price-in" data-pr="${idx}" type="number" step="any" value="${i.price}"><b>${M(i.qty * i.price)}</b></div></div>`).join('') : `<div class="empty"><div class="e">🛒</div>${t('emptyCart')}</div>`}
       <div class="totals" style="margin-top:10px">
         <div class="tr"><span>${t('subtotal')}</span><b>${M(sub)}</b></div>
         <div class="tr"><span>${t('discount')}</span><input class="inp price-in" id="disc" type="number" step="any" value="${C.discount}" placeholder="0"></div>
@@ -243,25 +259,40 @@ export function posPage(root) {
         <div class="tr"><span>${t('dueAmt')}</span><b class="${due > 0 ? 'bad' : ''}">${M(due)}</b></div></div>
       <label class="f">${t('customer')} ${due > 0 ? '*' : ''}</label>
       <div class="row"><select class="inp grow" id="cust"><option value="">${t('walkIn')}</option>${S.customers.map((c) => `<option value="${c.id}" ${cust && cust.id === c.id ? 'selected' : ''}>${esc(c.name)}${c.phone ? ' • ' + esc(c.phone) : ''}</option>`).join('')}</select><button class="btn" id="nc">➕</button></div>
+      ${cust ? '' : `<div class="form2" style="margin-top:8px"><input class="inp" id="wn" placeholder="${t('walkNamePh')}" value="${esc(C.walkName)}"><input class="inp" id="wp" type="tel" inputmode="tel" placeholder="${t('walkPhonePh')}" value="${esc(C.walkPhone)}"></div>`}
       <input class="inp" id="pat" style="margin-top:8px" placeholder="${t('patient')}" value="${esc(C.patient)}">
       <div class="row" style="margin-top:12px"><button class="btn danger" id="clr">${t('clear')}</button><button class="btn green grow" id="fin" ${C.items.length ? '' : 'disabled'}>✔ ${t('completeBill')}</button></div>
       <button class="btn primary block" id="finp" style="margin-top:8px" ${C.items.length ? '' : 'disabled'}>🖨 ${t('completePrint')}</button>`;
     const c = $('#cart', root);
     $$('[data-rm]', c).forEach((b) => (b.onclick = () => { C.items.splice(+b.dataset.rm, 1); drawCart(); }));
     $$('[data-m]', c).forEach((b) => (b.onclick = () => { const i = C.items[+b.dataset.m]; i.qty = Math.max(1, i.qty - 1); drawCart(); }));
-    $$('[data-p]', c).forEach((b) => (b.onclick = () => { const i = C.items[+b.dataset.p]; const p = S.products.find((x) => x.id === i.pid); if (p && i.qty + 1 > (p.stock || 0)) return toast(`${t('onlyLeft')} ${p.stock || 0}`, true); i.qty += 1; drawCart(); }));
-    $$('[data-q]', c).forEach((b) => (b.onchange = () => { const i = C.items[+b.dataset.q]; const p = S.products.find((x) => x.id === i.pid); let v = Math.max(1, num(b.value)); if (p && v > (p.stock || 0)) { toast(`${t('onlyLeft')} ${p.stock || 0}`, true); v = p.stock || 1; } i.qty = v; drawCart(); }));
+    $$('[data-p]', c).forEach((b) => (b.onclick = () => { const i = C.items[+b.dataset.p]; const p = S.products.find((x) => x.id === i.pid); if (p && piecesInCart(i.pid) + i.per > (p.stock || 0)) return toast(`${t('onlyLeft')} ${fmtStock(p)}`, true); i.qty += 1; drawCart(); }));
+    $$('[data-q]', c).forEach((b) => (b.onchange = () => { const i = C.items[+b.dataset.q]; const p = S.products.find((x) => x.id === i.pid); let v = Math.max(1, Math.floor(num(b.value))); if (p) { const room = Math.floor(((p.stock || 0) - piecesInCart(i.pid, i)) / i.per); if (v > room) { toast(`${t('onlyLeft')} ${fmtStock(p)}`, true); v = Math.max(1, room); } } i.qty = v; drawCart(); }));
+    $$('[data-u]', c).forEach((b) => (b.onclick = () => {
+      const [idx, unit] = b.dataset.u.split(':'); const i = C.items[+idx]; const p = S.products.find((x) => x.id === i.pid);
+      if (!p || i.unit === unit) return;
+      const other = C.items.find((x) => x !== i && x.pid === i.pid && x.unit === unit);
+      i.unit = unit; i.per = unit === 'box' ? perOf(p) : 1; i.price = unitPrice(p, C.type, unit);
+      if (other) { other.qty += i.qty; C.items.splice(+idx, 1); }
+      const left = (p.stock || 0) - piecesInCart(i.pid, other || i);
+      const target = other || i;
+      const maxQ = Math.max(1, Math.floor(left / target.per));
+      if (target.qty > maxQ) { target.qty = maxQ; toast(`${t('onlyLeft')} ${fmtStock(p)}`, true); }
+      drawCart();
+    }));
     $$('[data-pr]', c).forEach((b) => (b.onchange = () => { C.items[+b.dataset.pr].price = num(b.value); drawCart(); }));
     const dEl = $('#disc', c); if (dEl) dEl.onchange = () => { C.discount = dEl.value; drawCart(); };
     const pEl = $('#paid', c); if (pEl) pEl.onchange = () => { C.paid = pEl.value; drawCart(); };
     $('#cust', c).onchange = (e) => { C.customerId = e.target.value ? Number(e.target.value) : null; drawCart(); };
     $('#pat', c).oninput = (e) => (C.patient = e.target.value);
+    const wn = $('#wn', c); if (wn) wn.oninput = () => (C.walkName = wn.value);
+    const wp = $('#wp', c); if (wp) wp.oninput = () => (C.walkPhone = wp.value);
     $('#nc', c).onclick = () => customerForm({}, (row) => { C.customerId = row.id; drawCart(); });
-    $('#clr', c).onclick = () => { Object.assign(C, { items: [], customerId: null, patient: '', discount: '', paid: '' }); drawCart(); };
+    $('#clr', c).onclick = () => { Object.assign(C, { items: [], customerId: null, patient: '', discount: '', paid: '', walkName: '', walkPhone: '' }); drawCart(); };
     const finish = async (print) => {
       try {
-        const sale = await completeSale({ items: C.items, type: C.type, customer: customer(), patientName: C.patient, discount: C.discount, paid: C.paid });
-        Object.assign(C, { items: [], customerId: null, patient: '', discount: '', paid: '' });
+        const sale = await completeSale({ items: C.items, type: C.type, customer: customer(), patientName: C.patient, discount: C.discount, paid: C.paid, walkName: C.walkName, walkPhone: C.walkPhone });
+        Object.assign(C, { items: [], customerId: null, patient: '', discount: '', paid: '', walkName: '', walkPhone: '' });
         drawCart(); drawProducts();
         toast(t('saved'));
         showInvoice(sale, print);
@@ -277,7 +308,7 @@ export function posPage(root) {
       <div class="card cartcard"><h3>🧾 ${t('cart')}</h3><div id="cart"></div></div></div>`;
   $$('[data-t]', root).forEach((b) => (b.onclick = () => {
     C.type = b.dataset.t;
-    C.items.forEach((i) => { const p = S.products.find((x) => x.id === i.pid); if (p) i.price = C.type === 'wholesale' ? p.wholesale || p.retail : p.retail; });
+    C.items.forEach((i) => { const p = S.products.find((x) => x.id === i.pid); if (p) i.price = unitPrice(p, C.type, i.unit); });
     $$('[data-t]', root).forEach((x) => x.classList.toggle('on', x === b)); drawProducts(); drawCart();
   }));
   $('#q', root).oninput = (e) => { q = e.target.value.toLowerCase().trim(); drawProducts(); };
@@ -299,9 +330,14 @@ export function showInvoice(sale, autoPrint) {
   const html = receiptHTML(sale, S.shop, S.shop.paper);
   modal(`<h2>${t('invoice')} ${esc(sale.invoiceNo)}</h2>
     <iframe id="pv" style="width:100%;height:46vh;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe>
-    <div class="row" style="margin-top:12px"><button class="btn grow" id="cl">${t('close')}</button><button class="btn" id="sh">${t('share')}</button><button class="btn primary grow" id="pr">🖨 ${t('printInvoice')}</button></div>`, ({ el, close }) => {
+    <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn grow" id="pdf">📄 ${t('savePdf')} (A4)</button><button class="btn grow" id="png">🖼 ${t('savePng')} (A4)</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn grow" id="cl">${t('close')}</button><button class="btn" id="sh">${t('share')}</button><button class="btn primary grow" id="pr">🖨 ${t('printInvoice')}</button></div>`, ({ el, close }) => {
     const fr = $('#pv', el); fr.srcdoc = html;
     $('#cl', el).onclick = close;
+    ['pdf', 'png'].forEach((k) => ($('#' + k, el).onclick = async () => {
+      try { toast(t('preparing')); const where = await saveInvoiceFile(sale, S.shop, k); toast(`${t('savedTo')}: ${where}`); }
+      catch (e) { toast(`${t('saveFail')}: ${e.message || e}`, true); }
+    }));
     $('#pr', el).onclick = async () => {
       if (isNative() && S.shop.btAddress) {
         try { toast(t('rxReading')); await printReceiptBT(sale, S.shop); toast(t('printed')); return; }

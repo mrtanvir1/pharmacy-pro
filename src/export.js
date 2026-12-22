@@ -1,0 +1,67 @@
+// A4 invoice → PNG / PDF, saved to the phone (Android) or downloaded (web).
+import { invoiceA4Body } from './print.js';
+
+const isNative = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+
+async function renderCanvas(sale, shop) {
+  const { default: html2canvas } = await import('html2canvas');
+  const host = document.createElement('div');
+  host.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#fff;z-index:-1';
+  host.innerHTML = invoiceA4Body(sale, shop, true);
+  document.body.appendChild(host);
+  try {
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    return await html2canvas(host.firstElementChild, { scale: 2, backgroundColor: '#ffffff', useCORS: true, width: 794, windowWidth: 794 });
+  } finally { host.remove(); }
+}
+
+async function toBlob(sale, shop, kind) {
+  const canvas = await renderCanvas(sale, shop);
+  if (kind === 'png') return new Promise((res) => canvas.toBlob(res, 'image/png'));
+  const { jsPDF } = await import('jspdf');
+  const pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait' });
+  const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
+  const ratio = pw / canvas.width;
+  const pageHpx = Math.floor(ph / ratio);
+  for (let y = 0, n = 0; y < canvas.height; y += pageHpx, n++) {
+    const h = Math.min(pageHpx, canvas.height - y);
+    const part = document.createElement('canvas');
+    part.width = canvas.width; part.height = h;
+    part.getContext('2d').drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+    if (n) pdf.addPage();
+    pdf.addImage(part.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, pw, h * ratio);
+  }
+  return pdf.output('blob');
+}
+
+const blobToBase64 = (blob) => new Promise((res, rej) => {
+  const r = new FileReader();
+  r.onload = () => res(String(r.result).split(',')[1]);
+  r.onerror = rej;
+  r.readAsDataURL(blob);
+});
+
+/** Returns a short text saying where the file went. */
+export async function saveInvoiceFile(sale, shop, kind) {
+  const blob = await toBlob(sale, shop, kind);
+  const name = `${String(sale.invoiceNo).replace(/[^\w.-]+/g, '_')}.${kind}`;
+  if (!isNative()) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    return name;
+  }
+  const { Filesystem, Directory } = await import('@capacitor/filesystem');
+  const data = await blobToBase64(blob);
+  try {
+    await Filesystem.writeFile({ path: `PharmacyPro/${name}`, data, directory: Directory.Documents, recursive: true });
+    return `Documents/PharmacyPro/${name}`;
+  } catch (e) {
+    // Public storage refused → write to app cache and open the Share sheet (user picks Save to Files / WhatsApp / Drive…).
+    const w = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache });
+    const { Share } = await import('@capacitor/share');
+    await Share.share({ title: name, files: [w.uri], dialogTitle: name });
+    return name;
+  }
+}

@@ -73,11 +73,12 @@ export function drawReceipt(sale, shop, paper = '80') {
   row(t('billNo'), sale.invoiceNo);
   row(t('date'), fmtDT(sale.date));
   if (sale.customerName) row(t('customer'), sale.customerName);
+  if (sale.customerPhone) row(t('phone'), sale.customerPhone);
   if (sale.patientName) row(t('patient'), sale.patientName);
   rule();
   sale.items.forEach((i) => {
     text(i.name, { bold: true });
-    row(`${i.qty} × ${money(i.price, cur)}`, money(i.qty * i.price, cur));
+    row(`${i.qty} ${i.unit === 'box' ? t('box') : t('pcs')} × ${money(i.price, cur)}`, money(i.qty * i.price, cur));
   });
   rule();
   row(t('subtotal'), money(sale.subtotal, cur));

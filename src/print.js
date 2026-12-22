@@ -20,7 +20,7 @@ export function receiptHTML(sale, shop, paper = '80') {
   const rows = sale.items
     .map(
       (i) => `<tr><td class="n">${esc(i.name)}</td></tr>
-      <tr><td class="q">${i.qty} × ${money(i.price, cur)}<span class="r">${money(i.qty * i.price, cur)}</span></td></tr>`
+      <tr><td class="q">${i.qty} ${unitTxt(i)} × ${money(i.price, cur)}<span class="r">${money(i.qty * i.price, cur)}</span></td></tr>`
     )
     .join('');
   const line = (l, v, b) => `<div class="l${b ? ' b' : ''}"><span>${l}</span><span>${v}</span></div>`;
@@ -49,6 +49,7 @@ ${shop.owner ? `<div class="s">${esc(shop.owner)}</div>` : ''}</div>
 ${line(t('billNo'), esc(sale.invoiceNo))}
 ${line(t('date'), fmtDT(sale.date))}
 ${sale.customerName ? line(t('customer'), esc(sale.customerName)) : ''}
+${sale.customerPhone ? line(t('phone'), esc(sale.customerPhone)) : ''}
 ${sale.patientName ? line(t('patient'), esc(sale.patientName)) : ''}
 <hr>
 <table>${rows}</table>
@@ -62,6 +63,33 @@ ${sale.change > 0 ? line(t('change'), money(sale.change, cur)) : ''}
 <hr>
 <div class="c s">${esc(shop.footer || t('thanks'))}</div>
 </div></body></html>`;
+}
+
+/** Full A4 invoice. forImage=true gives a fixed 794px-wide block for PDF/PNG export. */
+export const unitTxt = (i) => (i.unit === 'box' ? t('box') : t('pcs'));
+
+export function invoiceA4Body(sale, shop, forImage = true) {
+  const cur = shop.currency || '৳';
+  const th = 'padding:9px 10px;background:#f1eefc;border-bottom:2px solid #7c3aed;font-size:13px;';
+  const td = 'padding:9px 10px;border-bottom:1px solid #e3e1ee;font-size:14px;';
+  const rows = sale.items.map((i, n) => `<tr><td style="${td}">${n + 1}</td><td style="${td}font-weight:600">${esc(i.name)}</td><td style="${td}text-align:right">${i.qty} ${unitTxt(i)}</td><td style="${td}text-align:right">${money(i.price, cur)}</td><td style="${td}text-align:right">${money(i.qty * i.price, cur)}</td></tr>`).join('');
+  const kv = (l, v, big) => `<div style="display:flex;justify-content:space-between;padding:${big ? '9px 0 2px' : '4px 0'};${big ? 'font-weight:800;font-size:19px;border-top:2px solid #222;margin-top:5px;' : ''}"><span>${l}</span><span>${v}</span></div>`;
+  const info = (l, v) => (v ? `<div style="margin:2px 0"><span style="color:#6b7090">${l}:</span> <b>${esc(v)}</b></div>` : '');
+  return `<div style="font-family:'Noto Sans Bengali','Hind Siliguri','Segoe UI',Arial,sans-serif;color:#1b1b2f;background:#fff;box-sizing:border-box;padding:${forImage ? '44px' : '0'};${forImage ? 'width:794px;min-height:1123px;' : ''}">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:4px solid #7c3aed;padding-bottom:16px">
+    <div><div style="font-size:28px;font-weight:800;color:#5b21b6">${esc(shop.shopName || 'Pharmacy')}</div>
+      ${shop.address ? `<div style="margin-top:4px">${esc(shop.address)}</div>` : ''}
+      ${shop.phone ? `<div>${t('phone')}: ${esc(shop.phone)}</div>` : ''}
+      ${shop.owner ? `<div>${esc(shop.owner)}</div>` : ''}</div>
+    <div style="text-align:right"><div style="font-size:26px;font-weight:800;letter-spacing:1px">${t('invoice').toUpperCase()}</div>
+      <div style="margin-top:6px">${t('billNo')}: <b>${esc(sale.invoiceNo)}</b></div><div>${t('date')}: <b>${fmtDT(sale.date)}</b></div></div></div>
+  <div style="margin:18px 0;padding:12px 14px;background:#f7f6fd;border-radius:10px">
+    ${info(t('customer'), sale.customerName || t('walkIn'))}${info(t('phone'), sale.customerPhone)}${info(t('patient'), sale.patientName)}</div>
+  <table style="width:100%;border-collapse:collapse"><tr><th style="${th}">#</th><th style="${th}text-align:left">${t('name')}</th><th style="${th}text-align:right">${t('qty')}</th><th style="${th}text-align:right">${t('price')}</th><th style="${th}text-align:right">${t('amount')}</th></tr>${rows}</table>
+  <div style="display:flex;justify-content:flex-end;margin-top:18px"><div style="width:300px">
+    ${kv(t('subtotal'), money(sale.subtotal, cur))}${sale.discount ? kv(t('discount'), '- ' + money(sale.discount, cur)) : ''}${kv(t('total'), money(sale.total, cur), true)}
+    ${kv(t('pay'), money(sale.paid, cur))}${sale.due > 0 ? `<div style="display:flex;justify-content:space-between;padding:4px 0;font-weight:800;color:#b91c1c"><span>${t('dueAmt')}</span><span>${money(sale.due, cur)}</span></div>` : ''}</div></div>
+  <div style="margin-top:46px;text-align:center;color:#6b7090;border-top:1px dashed #bbb;padding-top:12px">${esc(shop.footer || t('thanks'))}</div></div>`;
 }
 
 export function a4HTML(title, bodyHTML) {
@@ -110,8 +138,9 @@ export function receiptText(sale, shop) {
   L.push(`${t('billNo')}: ${sale.invoiceNo}`);
   L.push(`${t('date')}: ${fmtDT(sale.date)}`);
   if (sale.customerName) L.push(`${t('customer')}: ${sale.customerName}`);
+  if (sale.customerPhone) L.push(`${t('phone')}: ${sale.customerPhone}`);
   L.push('------------------------');
-  sale.items.forEach((i) => L.push(`${i.name}\n  ${i.qty} x ${i.price} = ${money(i.qty * i.price, cur)}`));
+  sale.items.forEach((i) => L.push(`${i.name}\n  ${i.qty} ${unitTxt(i)} x ${i.price} = ${money(i.qty * i.price, cur)}`));
   L.push('------------------------');
   L.push(`${t('total')}: ${money(sale.total, cur)}`);
   L.push(`${t('pay')}: ${money(sale.paid, cur)}`);

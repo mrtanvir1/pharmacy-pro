@@ -49,6 +49,9 @@ const D = {
     btPrinter: 'ব্লুটুথ প্রিন্টার', btHelp: 'আগে ফোনের Settings → Bluetooth এ প্রিন্টারটি Pair করুন (পিন সাধারণত 0000 বা 1234)। তারপর এখানে খুঁজুন।', btScan: 'প্রিন্টার খুঁজুন', btScanning: 'খোঁজা হচ্ছে… (৫ সেকেন্ড)',
     btNone: 'কিছু পাওয়া যায়নি। প্রিন্টার চালু ও কাছে আছে কিনা দেখুন, অথবা নিচে ঠিকানা (MAC) লিখুন।', btAddr: 'প্রিন্টারের ঠিকানা (MAC)', btSelected: 'বাছাই করা প্রিন্টার', btTest: 'টেস্ট প্রিন্ট', btCut: 'প্রিন্টের পর কাগজ কাটুন (কাটার থাকলে)',
     btOnlyApp: 'ব্লুটুথ প্রিন্ট শুধু অ্যান্ড্রয়েড অ্যাপে চলে। ওয়েবে ব্রাউজারের প্রিন্ট ব্যবহার হয়।', btFail: 'ব্লুটুথ প্রিন্ট হয়নি', btFallback: 'সাধারণ প্রিন্ট খুলছে', btNoPrinter: 'কোনো প্রিন্টার বাছাই করা নেই', btSaved: 'প্রিন্টার সংরক্ষিত', btForget: 'বাদ দিন',
+    perPcsPrice: 'প্রতি পিস', perBoxPrice: 'প্রতি বক্স', addBox: '+ বক্স', sellUnit: 'কীভাবে বিক্রি', walkNamePh: 'ক্রেতার নাম (ঐচ্ছিক)', walkPhonePh: 'ক্রেতার ফোন (ঐচ্ছিক)',
+    savePdf: 'PDF সেভ', savePng: 'PNG সেভ', savedTo: 'সেভ হয়েছে', saveFail: 'সেভ করা যায়নি', a4Print: 'A4 প্রিন্ট', preparing: 'তৈরি হচ্ছে…',
+    customerNameOpt: 'ক্রেতার নাম (ইনভয়েসে বসবে)', customerPhoneOpt: 'ক্রেতার ফোন (ঐচ্ছিক)', sharedFile: 'শেয়ার করা হয়েছে',
     noData: 'কোনো তথ্য নেই', printed: 'প্রিন্টে পাঠানো হয়েছে', showAll: 'সব দেখুন', viewBill: 'বিল দেখুন', invoiceDetail: 'ইনভয়েসের বিবরণ',
   },
   en: {
@@ -99,6 +102,9 @@ const D = {
     btPrinter: 'Bluetooth printer', btHelp: 'First pair the printer in phone Settings → Bluetooth (PIN is usually 0000 or 1234). Then search here.', btScan: 'Search printers', btScanning: 'Searching… (5 s)',
     btNone: 'Nothing found. Make sure the printer is on and near, or type its address (MAC) below.', btAddr: 'Printer address (MAC)', btSelected: 'Selected printer', btTest: 'Test print', btCut: 'Cut paper after printing (if printer has a cutter)',
     btOnlyApp: 'Bluetooth printing works only in the Android app. On the web the browser print is used.', btFail: 'Bluetooth print failed', btFallback: 'Opening normal print', btNoPrinter: 'No printer selected', btSaved: 'Printer saved', btForget: 'Remove',
+    perPcsPrice: 'Per piece', perBoxPrice: 'Per box', addBox: '+ Box', sellUnit: 'Sell by', walkNamePh: 'Customer name (optional)', walkPhonePh: 'Customer phone (optional)',
+    savePdf: 'Save PDF', savePng: 'Save PNG', savedTo: 'Saved', saveFail: 'Could not save', a4Print: 'A4 print', preparing: 'Preparing…',
+    customerNameOpt: 'Customer name (shown on invoice)', customerPhoneOpt: 'Customer phone (optional)', sharedFile: 'Shared',
     noData: 'No data', printed: 'Sent to printer', showAll: 'Show all', viewBill: 'View bill', invoiceDetail: 'Invoice details',
   },
 };
