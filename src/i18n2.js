@@ -22,6 +22,8 @@ export const X = {
     boxRetail: 'বক্সের খুচরা দাম', boxWhole: 'বক্সের পাইকারি দাম', autoCalc: 'খালি = পিস দাম × পিস',
     remindSms: 'SMS রিমাইন্ডার', remindWa: 'WhatsApp রিমাইন্ডার', remindMsg: 'আসসালামু আলাইকুম {name}, {shop} থেকে জানাচ্ছি আপনার বাকি {amt}। সুবিধামতো পরিশোধ করার অনুরোধ রইল। ধন্যবাদ। {phone}',
     autoBackup: 'প্রতিদিন অটো-ব্যাকআপ (Documents/PharmacyPro)',
+    refCode: 'রেফারেল কোড', forgotPw: 'পাসওয়ার্ড ভুলে গেছেন?', enterEmailFirst: 'আগে উপরে ইমেইল লিখুন', resetSent: 'ইমেইলটি সঠিক হলে পাসওয়ার্ড বদলানোর লিংক পাঠানো হয়েছে। Inbox ও Spam দেখুন।',
+    remindAll: 'বাকির রিমাইন্ডার পাঠান', remindAllHelp: 'যাদের বাকি আছে ও ফোন নম্বর আছে তাদের তালিকা। প্রতিটির পাশের বাটনে চাপলে মেসেজ লেখা অবস্থায় SMS/WhatsApp খুলবে, আপনি শুধু পাঠান চাপবেন।', minDue: 'ন্যূনতম বাকি', sentMark: 'পাঠানো হয়েছে', noDueWithPhone: 'ফোন নম্বরসহ বাকি-ওয়ালা কেউ নেই',
   },
   en: {
     more: 'More', order: 'Order list', buy: 'Purchases & suppliers', returns: 'Returns', cash: 'Cash book', lockNow: 'Lock now',
@@ -45,5 +47,7 @@ export const X = {
     boxRetail: 'Box retail price', boxWhole: 'Box wholesale price', autoCalc: 'empty = piece price × pieces',
     remindSms: 'SMS reminder', remindWa: 'WhatsApp reminder', remindMsg: 'Assalamu alaikum {name}, a gentle reminder from {shop}: your due is {amt}. Kindly pay at your convenience. Thank you. {phone}',
     autoBackup: 'Daily auto-backup (Documents/PharmacyPro)',
+    refCode: 'Referral code', forgotPw: 'Forgot password?', enterEmailFirst: 'Type your email above first', resetSent: 'If the email is correct, a reset link has been sent. Check Inbox and Spam.',
+    remindAll: 'Send due reminders', remindAllHelp: 'Customers who owe money and have a phone number. Tap a button to open SMS/WhatsApp with the message ready — you only press send.', minDue: 'Minimum due', sentMark: 'Sent', noDueWithPhone: 'No customer with a due and a phone number',
   },
 };

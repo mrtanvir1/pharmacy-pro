@@ -2,7 +2,7 @@ import './style.css';
 import { t } from './i18n.js';
 import { S, loadAll } from './store.js';
 import { $, $$, esc } from './ui.js';
-import { checkAccess, registerUser, loginUser, logoutUser } from './license.js';
+import { checkAccess, registerUser, loginUser, logoutUser, resetPassword } from './license.js';
 import { dashboard, stockPage, posPage, duePage, productForm } from './pages1.js';
 import { rxPage, reportPage, settingsPage } from './pages2.js';
 import { morePage, expiryPage, orderPage, buyPage, returnsPage, cashPage } from './pages3.js';
@@ -58,9 +58,17 @@ function gate(state, lic) {
   const draw = () => {
     box(`<p class="sub">${t('activate')}</p>
       <div class="seg" style="display:flex;margin-bottom:8px"><button class="grow ${mode === 'login' ? 'on' : ''}" data-m="login">${t('login')}</button><button class="grow ${mode === 'reg' ? 'on' : ''}" data-m="reg">${t('register')}</button></div>
-      ${mode === 'reg' ? `<label class="f">${t('yourName')}</label><input class="inp" id="nm"><label class="f">${t('shopName')}</label><input class="inp" id="sp"><label class="f">${t('phone')}</label><input class="inp" id="ph" inputmode="tel">` : ''}
+      ${mode === 'reg' ? `<label class="f">${t('yourName')}</label><input class="inp" id="nm"><label class="f">${t('shopName')}</label><input class="inp" id="sp"><label class="f">${t('phone')}</label><input class="inp" id="ph" inputmode="tel"><label class="f">${t('refCode')}</label><input class="inp" id="rc" autocapitalize="characters" placeholder="${t('optional')}">` : ''}
       <label class="f">${t('email')}</label><input class="inp" id="em" type="email" autocomplete="username"><label class="f">${t('password')}</label><input class="inp" id="pw" type="password" autocomplete="current-password">
-      <button class="btn primary block" id="go" style="margin-top:14px">${mode === 'reg' ? t('register') : t('login')}</button>`);
+      <button class="btn primary block" id="go" style="margin-top:14px">${mode === 'reg' ? t('register') : t('login')}</button>
+      ${mode === 'login' ? `<button class="btn block" id="fp" style="margin-top:8px">${t('forgotPw')}</button>` : ''}`);
+    const fp = $('#fp', root);
+    if (fp) fp.onclick = async () => {
+      const em = $('#em', root).value.trim();
+      if (!em) return toastMsg(t('enterEmailFirst'), true);
+      if (!navigator.onLine) return toastMsg(t('needInternet'), true);
+      try { await resetPassword(em); toastMsg(t('resetSent')); } catch { toastMsg(t('resetSent')); }
+    };
     $$('[data-m]', root).forEach((b) => (b.onclick = () => { mode = b.dataset.m; draw(); }));
     $('#go', root).onclick = async () => {
       const em = $('#em', root).value.trim(), pw = $('#pw', root).value;
@@ -69,7 +77,7 @@ function gate(state, lic) {
       try {
         if (mode === 'reg') {
           const nm = $('#nm', root).value.trim(); if (!nm) return toastMsg(t('fillAll'), true);
-          await registerUser({ name: nm, email: em, password: pw, shop: $('#sp', root).value.trim(), phone: $('#ph', root).value.trim() });
+          await registerUser({ name: nm, email: em, password: pw, shop: $('#sp', root).value.trim(), phone: $('#ph', root).value.trim(), ref: $('#rc', root).value });
         } else await loginUser(em, pw);
         start();
       } catch (e) { toastMsg(e.message === 'noProfile' ? t('noProfile') : /email-already/.test(e.code || '') ? 'Email already used' : t('wrongCreds'), true); }

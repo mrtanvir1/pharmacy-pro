@@ -53,11 +53,27 @@ function evaluate(lic) {
   return { state: 'ok', lic };
 }
 
-export async function registerUser({ name, email, password, shop, phone }) {
+export async function resetPassword(email) {
+  const fb = await import('./firebase.js');
+  await fb.sendPasswordResetEmail(fb.auth, email);
+}
+
+/** returns agent info if the referral code belongs to an active agent */
+async function findAgent(fb, code) {
+  try {
+    const s = await fb.getDoc(fb.doc(fb.fdb, 'agents', code));
+    return s.exists() && s.data().active !== false ? { code, name: s.data().name || '' } : null;
+  } catch { return null; }
+}
+
+export async function registerUser({ name, email, password, shop, phone, ref }) {
   const fb = await import('./firebase.js');
   const cred = await fb.createUserWithEmailAndPassword(fb.auth, email, password);
+  const code = String(ref || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+  const agent = code ? await findAgent(fb, code) : null;
   await fb.setDoc(fb.doc(fb.fdb, 'users', cred.user.uid), {
     name, email, shop: shop || '', phone: phone || '',
+    ref: agent ? agent.code : '', refName: agent ? agent.name : '', refTried: code && !agent ? code : '',
     status: 'pending',
     createdAt: fb.serverTimestamp(),
   });

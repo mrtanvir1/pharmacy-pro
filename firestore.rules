@@ -10,9 +10,17 @@ service cloud.firestore {
     // Only admins can approve / block / set expiry.
     match /users/{uid} {
       allow create: if request.auth != null && request.auth.uid == uid
-                    && request.resource.data.status == 'pending';
+                    && request.resource.data.status == 'pending'
+                    && (!('ref' in request.resource.data) || request.resource.data.ref == ''
+                        || exists(/databases/$(database)/documents/agents/$(request.resource.data.ref)));
       allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
       allow update, delete: if isAdmin();
+    }
+
+    // Sales agents with their referral code (document id = code). Signed-in users may look up ONE code; only admins list / edit.
+    match /agents/{code} {
+      allow get: if request.auth != null;
+      allow list, write: if isAdmin();
     }
 
     // Admin list: managed manually from the Firebase console.

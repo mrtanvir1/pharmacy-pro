@@ -425,11 +425,34 @@ export function duePage(root) {
   };
   root.innerHTML = `<div class="stat c4" style="margin-bottom:14px"><div class="l">${t('totalDue')}</div><div class="v" id="tot"></div><div class="e">⏳</div></div>
     <div class="card"><div class="row"><input class="inp grow" id="q" placeholder="${t('search')}"><button class="btn primary" id="ad">➕ ${t('newCustomer')}</button></div>
-    <div class="chips" style="margin-top:10px"><button class="chip on" data-o="1">${t('dueList')}</button><button class="chip" data-o="0">${t('customers')}</button></div></div><div class="card" id="cl"></div>`;
+    <div class="chips" style="margin-top:10px"><button class="chip on" data-o="1">${t('dueList')}</button><button class="chip" data-o="0">${t('customers')}</button></div>
+    <button class="btn block" id="rall" style="margin-top:10px">📣 ${t('remindAll')}</button></div><div class="card" id="cl"></div>`;
+  $('#rall', root).onclick = () => remindAll();
   $('#q', root).oninput = (e) => { q = e.target.value.toLowerCase().trim(); draw(); };
   $('#ad', root).onclick = () => customerForm({}, draw);
   $$('.chip', root).forEach((ch) => (ch.onclick = () => { only = ch.dataset.o === '1'; $$('.chip', root).forEach((x) => x.classList.toggle('on', x === ch)); draw(); }));
   draw();
+}
+
+const remindText = (c, bal) => t('remindMsg').replace('{name}', c.name).replace('{shop}', S.shop.shopName || '').replace('{amt}', M(bal)).replace('{phone}', S.shop.phone || '');
+const intlPhone = (ph) => { const d = String(ph).replace(/\D/g, ''); return d.startsWith('880') ? d : d.startsWith('0') ? '88' + d : '880' + d; };
+
+function remindAll() {
+  let min = 1; const sent = new Set();
+  modal(`<h2>📣 ${t('remindAll')}</h2><div class="mut" style="font-size:13px">${t('remindAllHelp')}</div>
+    <label class="f">${t('minDue')}</label><input class="inp" id="mn" type="number" value="1"><div id="rl" style="margin-top:8px;max-height:48vh;overflow:auto"></div>
+    <button class="btn block" id="cl" style="margin-top:10px">${t('close')}</button>`, ({ el, close }) => {
+    const draw = () => {
+      const rows = S.customers.map((c) => ({ c, bal: customerBalance(c.id) })).filter((r) => r.bal >= min && r.c.phone).sort((a, b) => b.bal - a.bal);
+      $('#rl', el).innerHTML = rows.length ? rows.map(({ c, bal }) => `<div class="li"><div class="grow"><div class="t">${esc(c.name)} ${sent.has(c.id) ? `<span class="badge b-ok">✔ ${t('sentMark')}</span>` : ''}</div><div class="s">${esc(c.phone)} • ${M(bal)}</div></div>
+        <button class="btn sm" data-sms="${c.id}">💬</button><button class="btn sm" data-wa="${c.id}">🟢</button></div>`).join('') : `<div class="empty">${t('noDueWithPhone')}</div>`;
+      const find = (id) => rows.find((r) => r.c.id == id);
+      $$('[data-sms]', el).forEach((b) => (b.onclick = () => { const r = find(b.dataset.sms); sent.add(r.c.id); window.location.href = `sms:${String(r.c.phone).replace(/\s/g, '')}?body=${encodeURIComponent(remindText(r.c, r.bal))}`; setTimeout(draw, 400); }));
+      $$('[data-wa]', el).forEach((b) => (b.onclick = () => { const r = find(b.dataset.wa); sent.add(r.c.id); window.open(`https://wa.me/${intlPhone(r.c.phone)}?text=${encodeURIComponent(remindText(r.c, r.bal))}`, '_blank'); setTimeout(draw, 400); }));
+    };
+    $('#mn', el).oninput = (e) => { min = Math.max(0.01, num(e.target.value)); draw(); };
+    $('#cl', el).onclick = close; draw();
+  });
 }
 
 function ledger(c, after) {
