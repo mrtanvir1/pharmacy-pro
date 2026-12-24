@@ -1,4 +1,5 @@
 // Bangla / English text. Medicine names always stay as typed (English).
+import { X } from './i18n2.js';
 const D = {
   bn: {
     appName: 'ফার্মেসি প্রো',
@@ -108,6 +109,9 @@ const D = {
     noData: 'No data', printed: 'Sent to printer', showAll: 'Show all', viewBill: 'View bill', invoiceDetail: 'Invoice details',
   },
 };
+
+Object.assign(D.bn, X.bn);
+Object.assign(D.en, X.en);
 
 let lang = 'bn';
 export const setLang = (l) => { lang = D[l] ? l : 'bn'; document.documentElement.lang = lang; };

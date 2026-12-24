@@ -1,13 +1,26 @@
 // Built-in Bangladesh medicine catalog (offline). Source: github.com/wsayan/medicinedb (MIT).
 // Row: [brand, form, strength, generic, company, packPrice, packSize, piecesPerPack]
+import * as db from './db.js';
 let data = null;
 let loading = null;
+export const resetCatalog = () => { data = null; loading = null; };
+const keyOf = (r) => `${r[0]}|${r[1]}|${r[2]}`.toLowerCase().replace(/\s+/g, ' ');
 
 export function loadCatalog() {
   if (data) return Promise.resolve(data);
   if (!loading) {
-    loading = fetch('./medicines.json')
-      .then((r) => r.json())
+    loading = Promise.all([
+      fetch('./medicines.json').then((r) => r.json()).catch(() => []),
+      db.all('catalog').then((l) => l[0]).catch(() => null),
+    ])
+      .then(([base, custom]) => {
+        let rows = base;
+        if (custom && custom.rows && custom.rows.length) {
+          if (custom.mode === 'replace') rows = custom.rows;
+          else { const m = new Map(base.map((r) => [keyOf(r), r])); custom.rows.forEach((r) => m.set(keyOf(r), r)); rows = [...m.values()]; }
+        }
+        return rows;
+      })
       .then((rows) => {
         data = rows.map((r) => ({ r, k: (r[0] + ' ' + r[3]).toLowerCase(), b: r[0].toLowerCase(), g: r[3].toLowerCase() }));
         return data;
@@ -52,3 +65,4 @@ export function catalogToProduct(r) {
   const perPiece = per > 1 && price ? Math.round((price / per) * 100) / 100 : price || '';
   return { name, generic, company, category, unit, perBox: per > 1 ? per : 1, retail: perPiece, wholesale: perPiece, refPrice: price, packSize };
 }
+export const catalogRows = () => data;

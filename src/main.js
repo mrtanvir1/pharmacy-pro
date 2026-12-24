@@ -5,18 +5,27 @@ import { $, $$, esc } from './ui.js';
 import { checkAccess, registerUser, loginUser, logoutUser } from './license.js';
 import { dashboard, stockPage, posPage, duePage, productForm } from './pages1.js';
 import { rxPage, reportPage, settingsPage } from './pages2.js';
+import { morePage, expiryPage, orderPage, buyPage, returnsPage, cashPage } from './pages3.js';
+import { needLock, lockScreen, pageAllowed } from './staff.js';
+import { autoBackup } from './backup.js';
 import { Capacitor } from '@capacitor/core';
 
-const PAGES = [
-  ['dash', '🏠', dashboard], ['pos', '🛒', posPage], ['stock', '💊', stockPage], ['due', '📒', duePage],
-  ['rx', '📝', rxPage], ['report', '📊', reportPage], ['settings', '⚙️', settingsPage],
+const ALL_PAGES = [
+  ['dash', '🏠', dashboard], ['pos', '🛒', posPage], ['stock', '💊', stockPage], ['due', '📒', duePage], ['more', '🧩', morePage],
+  ['rx', '📝', rxPage], ['expiry', '⏰', expiryPage], ['order', '📋', orderPage], ['buy', '🚚', buyPage], ['returns', '↩️', returnsPage],
+  ['cash', '🧮', cashPage], ['report', '📊', reportPage], ['settings', '⚙️', settingsPage],
 ];
+const SIDE_HIDE = ['more'];
+const MOBILE = ['dash', 'pos', 'stock', 'due', 'more'];
+const pages = () => ALL_PAGES.filter(([k]) => pageAllowed(k));
 let cur = 'dash';
 
 function shell() {
   const root = $('#root');
-  const nav = (cls) => PAGES.map(([k, ic]) => `<button class="${cls} ${k === cur ? 'on' : ''}" data-p="${k}"><span class="ic">${ic}</span><span>${t(k)}</span></button>`).join('');
-  const mobile = PAGES.filter(([k]) => k !== 'settings').slice(0, 5);
+  const PAGES = pages();
+  if (!PAGES.find((p) => p[0] === cur)) cur = 'dash';
+  const nav = (cls) => PAGES.filter(([k]) => !SIDE_HIDE.includes(k)).map(([k, ic]) => `<button class="${cls} ${k === cur ? 'on' : ''}" data-p="${k}"><span class="ic">${ic}</span><span>${t(k)}</span></button>`).join('');
+  const mobile = PAGES.filter(([k]) => MOBILE.includes(k));
   root.innerHTML = `<div class="app">
     <aside class="side"><div class="brand"><div class="logo">💊</div><div><b>${esc(S.shop.shopName || t('appName'))}</b><small>${esc(S.shop.owner || '')}</small></div></div>${nav('nav-i')}</aside>
     <main class="content"><header class="top"><h1>${PAGES.find((p) => p[0] === cur)[1]} ${t(cur)}<small>${esc(S.shop.shopName || t('appName'))}</small></h1>
@@ -76,7 +85,8 @@ async function start() {
   $('#boot')?.remove();
   if (state === 'open' || state === 'ok') {
     if (!S.shop.shopName && !S.products.length && state === 'open') cur = 'dash';
-    shell();
+    if (needLock()) lockScreen($('#root'), () => { autoBackup(); shell(); });
+    else { autoBackup(); shell(); }
   } else gate(state, lic);
 }
 

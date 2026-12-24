@@ -1,6 +1,6 @@
 // Offline database on top of IndexedDB. All data stays on the device.
 const DB_NAME = 'pharmacy-pro';
-const VERSION = 1;
+const VERSION = 2;
 
 const STORES = {
   products: { auto: true, idx: ['barcode', 'name'] },
@@ -8,6 +8,13 @@ const STORES = {
   sales: { auto: true, idx: ['date', 'customerId'] },
   payments: { auto: true, idx: ['customerId', 'date'] },
   prescriptions: { auto: true, idx: ['date'] },
+  suppliers: { auto: true, idx: ['name'] },
+  purchases: { auto: true, idx: ['date', 'supplierId'] },
+  spayments: { auto: true, idx: ['supplierId', 'date'] },
+  returns: { auto: true, idx: ['date'] },
+  expenses: { auto: true, idx: ['dayKey'] },
+  closings: { auto: true, idx: ['dayKey'] },
+  catalog: { auto: true },
   settings: { keyPath: 'key' },
 };
 
@@ -50,6 +57,8 @@ export const del = (s, k) => run(s, 'readwrite', (st) => st.delete(k));
 export const clearStore = (s) => run(s, 'readwrite', (st) => st.clear());
 export const byIndex = (s, idx, val) => run(s, 'readonly', (st) => st.index(idx).getAll(val));
 
+export const bulkPut = (s, rows) => run(s, 'readwrite', (st) => { rows.forEach((r) => st.put(r)); });
+
 // ---- settings (key/value) ----
 export const getSetting = async (key, fallback) => {
   const r = await get('settings', key);
@@ -60,7 +69,7 @@ export const setSetting = (key, value) => put('settings', { key, value });
 // ---- backup / restore ----
 export async function exportAll() {
   const out = { app: 'pharmacy-pro', version: 1, exportedAt: new Date().toISOString() };
-  for (const s of Object.keys(STORES)) out[s] = await all(s);
+  for (const s of Object.keys(STORES)) { if (s === 'catalog') continue; out[s] = await all(s); }
   return out;
 }
 
@@ -83,7 +92,7 @@ export async function importAll(data) {
 
 export async function wipeData() {
   for (const s of Object.keys(STORES)) {
-    if (s === 'settings') continue;
+    if (s === 'settings' || s === 'catalog') continue;
     await clearStore(s);
   }
 }

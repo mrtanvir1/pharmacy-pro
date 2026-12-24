@@ -4,6 +4,7 @@ import { setLang } from './i18n.js';
 
 export const S = {
   products: [], customers: [], sales: [], payments: [], prescriptions: [],
+  suppliers: [], purchases: [], spayments: [], returns: [], expenses: [], closings: [], staff: [], session: null,
   shop: { shopName: '', owner: '', address: '', phone: '', footer: '', currency: '৳', prefix: 'INV', paper: '80' },
   ui: { lang: 'bn', theme: 'violet', dark: false, showProfit: true, lowDefault: 10 },
   counter: 0,
@@ -30,10 +31,10 @@ export function applyUI() {
 }
 
 export async function loadAll() {
-  const [products, customers, sales, payments, prescriptions] = await Promise.all(
-    ['products', 'customers', 'sales', 'payments', 'prescriptions'].map(db.all)
-  );
-  Object.assign(S, { products, customers, sales, payments, prescriptions });
+  const names = ['products', 'customers', 'sales', 'payments', 'prescriptions', 'suppliers', 'purchases', 'spayments', 'returns', 'expenses', 'closings'];
+  const lists = await Promise.all(names.map(db.all));
+  names.forEach((n, i) => (S[n] = lists[i]));
+  S.staff = await db.getSetting('staff', []);
   S.shop = { ...S.shop, ...(await db.getSetting('shop', {})) };
   S.ui = { ...S.ui, ...(await db.getSetting('ui', {})) };
   S.counter = await db.getSetting('counter', 0);
@@ -54,6 +55,53 @@ export const saveProduct = (p) => upsert('products', S.products, p);
 export const saveCustomer = (c) => upsert('customers', S.customers, c);
 export const savePayment = (p) => upsert('payments', S.payments, p);
 export const savePrescription = (p) => upsert('prescriptions', S.prescriptions, p);
+export const saveSupplier = (x) => upsert('suppliers', S.suppliers, x);
+export const savePurchase = (x) => upsert('purchases', S.purchases, x);
+export const saveSpayment = (x) => upsert('spayments', S.spayments, x);
+export const saveReturn = (x) => upsert('returns', S.returns, x);
+export const saveExpense = (x) => upsert('expenses', S.expenses, x);
+export const saveClosing = (x) => upsert('closings', S.closings, x);
+export const saveStaff = () => db.setSetting('staff', S.staff);
+export async function deleteRow(storeName, list, id) { await db.del(storeName, id); S[list] = S[list].filter((x) => x.id !== id); }
+
+/* ---- batches (expiry per lot, sold first-expiry-first-out) ---- */
+export function refreshExpiry(p) {
+  const b = (p.batches || []).filter((x) => x.qty > 0 && x.exp).sort((a, c) => a.exp.localeCompare(c.exp));
+  if (b.length) p.expiry = b[0].exp;
+  else if (p.batches && p.batches.length === 0) p.expiry = '';
+}
+export function addBatch(p, qty, exp, no = '') {
+  if (!(qty > 0)) return;
+  p.batches = p.batches || [];
+  const ex = p.batches.find((b) => (b.exp || '') === (exp || '') && (b.no || '') === (no || ''));
+  if (ex) ex.qty += qty; else p.batches.push({ no: no || '', exp: exp || '', qty });
+  refreshExpiry(p);
+}
+export function deductBatches(p, pieces) {
+  if (!p.batches || !p.batches.length) return;
+  let left = pieces;
+  const order = [...p.batches].sort((a, b) => (a.exp || '9999').localeCompare(b.exp || '9999'));
+  for (const b of order) { if (left <= 0) break; const take = Math.min(b.qty, left); b.qty -= take; left -= take; }
+  p.batches = p.batches.filter((b) => b.qty > 0);
+  refreshExpiry(p);
+}
+/** one row per lot that still has stock (older single-date products count as one lot) */
+export function expiryRows() {
+  const rows = [];
+  for (const p of S.products) {
+    if (p.batches && p.batches.length) p.batches.forEach((b) => b.qty > 0 && b.exp && rows.push({ p, no: b.no, exp: b.exp, qty: b.qty }));
+    else if (p.expiry && (Number(p.stock) || 0) > 0) rows.push({ p, no: '', exp: p.expiry, qty: Number(p.stock) || 0 });
+  }
+  return rows.sort((a, b) => a.exp.localeCompare(b.exp));
+}
+export function supplierBalance(id) {
+  const s = S.suppliers.find((x) => x.id === id);
+  let bal = s ? Number(s.opening) || 0 : 0;
+  for (const p of S.purchases) if (p.supplierId === id) bal += Number(p.due) || 0;
+  for (const p of S.spayments) if (p.supplierId === id) bal -= Number(p.amount) || 0;
+  return bal;
+}
+export const totalPayable = () => S.suppliers.reduce((a, s) => a + Math.max(0, supplierBalance(s.id)), 0);
 
 export async function deleteProduct(id) {
   await db.del('products', id);
@@ -102,6 +150,7 @@ export async function completeSale({ items, type, customer, patientName, discoun
     customerName: customer ? customer.name : String(walkName || '').trim(),
     customerPhone: customer ? customer.phone || '' : String(walkPhone || '').trim(),
     patientName: patientName || '',
+    staff: S.session ? S.session.name : '',
     items: items.map((i) => ({ pid: i.pid, name: i.name, qty: i.qty, unit: i.unit || 'pcs', per: i.per || 1, price: i.price, buy: (i.buy || 0) * (i.per || 1) })),
     subtotal, discount: disc, total, paid: Math.min(pd, total), due, change,
   };
@@ -110,7 +159,7 @@ export async function completeSale({ items, type, customer, patientName, discoun
   S.sales.push(sale);
   for (const it of items) {
     const p = S.products.find((x) => x.id === it.pid);
-    if (p) { p.stock = Math.max(0, (Number(p.stock) || 0) - it.qty * (it.per || 1)); await db.put('products', p); }
+    if (p) { const pcs = it.qty * (it.per || 1); p.stock = Math.max(0, (Number(p.stock) || 0) - pcs); deductBatches(p, pcs); await db.put('products', p); }
   }
   return sale;
 }

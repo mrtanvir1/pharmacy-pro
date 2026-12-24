@@ -8,6 +8,9 @@ import { addToCart, cartState, navigate, showInvoice } from './pages1.js';
 import { logoutUser } from './license.js';
 import { isConfigured } from './firebase-config.js';
 import { isNative, scanPrinters, printTestBT } from './btprint.js';
+import { saveTextFile } from './files.js';
+import { mountStaffSettings } from './staff.js';
+import { mountCatalogImport } from './catalogImport.js';
 
 const M = (n) => money(n, S.shop.currency || '৳');
 
@@ -93,6 +96,7 @@ export function reportPage(root) {
       s.items.forEach((i) => { const r = (items[i.name] = items[i.name] || { name: i.name, qty: 0, amt: 0 }); r.qty += i.qty * (i.per || 1); r.amt += i.qty * i.price; profit += (i.price - (i.buy || 0)) * i.qty; });
       profit -= s.discount || 0;
     });
+    S.returns.filter((x) => x.kind === 'customer' && x.dayKey >= from && x.dayKey <= to).forEach((x) => x.items.forEach((i) => (profit -= (i.price - (i.buy || 0)) * i.qty)));
     const sum = (k) => sales.reduce((a, s) => a + (Number(s[k]) || 0), 0);
     return { sales, pays, items: Object.values(items).sort((a, b) => b.amt - a.amt), total: sum('total'), paid: sum('paid'), due: sum('due'), profit, payIn: pays.reduce((a, p) => a + p.amount, 0) };
   };
@@ -119,7 +123,7 @@ export function reportPage(root) {
   $$('[data-ty]', root).forEach((b) => (b.onclick = () => { type = b.dataset.ty; $$('[data-ty]', root).forEach((x) => x.classList.toggle('on', x === b)); draw(); }));
   $('#csv', root).onclick = () => {
     const r = calc();
-    download(`report-${from}_${to}.csv`, toCSV([['Medicine', 'Qty', 'Amount'], ...r.items.map((i) => [i.name, i.qty, i.amt])]), 'text/csv');
+    saveTextFile(`report-${from}_${to}.csv`, toCSV([['Medicine', 'Qty', 'Amount'], ...r.items.map((i) => [i.name, i.qty, i.amt])]), 'text/csv').then((w) => toast(`${t('savedTo')}: ${w}`)).catch((e) => toast(String(e.message || e), true));
   };
   $('#prt', root).onclick = () => {
     const r = calc();
@@ -160,7 +164,9 @@ export function settingsPage(root, rerender) {
       <div class="row sp" style="margin-top:12px"><span>${t('dark')}</span><input type="checkbox" id="dk" ${ui.dark ? 'checked' : ''} style="width:22px;height:22px"></div>
       <div class="row sp" style="margin-top:8px"><span>${t('showProfit')}</span><input type="checkbox" id="sp" ${ui.showProfit ? 'checked' : ''} style="width:22px;height:22px"></div>
       <label class="f">${t('lowDefault')}</label><input class="inp" id="ld" type="number" value="${ui.lowDefault}"></div>
-    <div class="card"><h3>💾 ${t('data')}</h3><div class="row"><button class="btn grow" id="bk">⬇ ${t('backupDo')}</button><button class="btn grow" id="rs">⬆ ${t('restore')}</button></div>
+    <div class="card" id="staffbox"></div>
+    <div class="card" id="catbox"></div>
+    <div class="card"><h3>💾 ${t('data')}</h3><div class="row sp" style="margin-bottom:10px"><span>${t('autoBackup')}</span><input type="checkbox" id="ab" ${ui.autoBackup !== false ? 'checked' : ''} style="width:22px;height:22px"></div><div class="row"><button class="btn grow" id="bk">⬇ ${t('backupDo')}</button><button class="btn grow" id="rs">⬆ ${t('restore')}</button></div>
       <input type="file" id="rf" accept="application/json" class="hide"><button class="btn danger block" id="wp" style="margin-top:8px">${t('wipe')}</button></div>
     <div class="card"><h3>🔐 ${t('license')}</h3><div class="mut">${isConfigured() ? t('licenseOk') : t('licenseOpen')}</div>${isConfigured() ? `<button class="btn block" id="lo" style="margin-top:8px">${t('logout')}</button>` : ''}</div>`;
   $('#sv', root).onclick = async () => {
@@ -188,7 +194,10 @@ export function settingsPage(root, rerender) {
   $('#dk', root).onchange = async (e) => { S.ui.dark = e.target.checked; await saveUI(); };
   $('#sp', root).onchange = async (e) => { S.ui.showProfit = e.target.checked; await saveUI(); };
   $('#ld', root).onchange = async (e) => { S.ui.lowDefault = num(e.target.value) || 10; await saveUI(); };
-  $('#bk', root).onclick = async () => download(`pharmacy-backup-${dayKey()}.json`, JSON.stringify(await db.exportAll()));
+  mountStaffSettings($('#staffbox', root), rerender);
+  mountCatalogImport($('#catbox', root));
+  $('#ab', root).onchange = async (e) => { S.ui.autoBackup = e.target.checked; await saveUI(); };
+  $('#bk', root).onclick = async () => { try { toast(`${t('savedTo')}: ${await saveTextFile(`pharmacy-backup-${dayKey()}.json`, JSON.stringify(await db.exportAll()), 'application/json')}`); } catch (e) { toast(`${t('saveFail')}: ${e.message || e}`, true); } };
   $('#rs', root).onclick = () => $('#rf', root).click();
   $('#rf', root).onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
