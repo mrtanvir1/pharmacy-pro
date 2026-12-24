@@ -1,5 +1,5 @@
 // Simple offline cache: same-origin GET requests are cached as they are used.
-const CACHE = 'pharmacy-pro-v1';
+const CACHE = 'pharmacy-pro-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
