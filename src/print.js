@@ -41,7 +41,7 @@ td.q{color:#000}
 .l{display:flex;justify-content:space-between;margin:1px 0}
 .b{font-weight:700;font-size:1.1em}
 </style></head><body><div class="w">
-<div class="c"><h1>${esc(shop.shopName || 'Pharmacy')}</h1>
+<div class="c">${shop.logo ? `<img src="${shop.logo}" style="max-height:${paper === '58' ? 36 : 48}px;max-width:70%;filter:grayscale(1)"><br>` : ''}<h1>${esc(shop.shopName || 'Pharmacy')}</h1>
 ${shop.address ? `<div class="s">${esc(shop.address)}</div>` : ''}
 ${shop.phone ? `<div class="s">${esc(shop.phone)}</div>` : ''}
 ${shop.owner ? `<div class="s">${esc(shop.owner)}</div>` : ''}</div>
@@ -57,6 +57,7 @@ ${sale.patientName ? line(t('patient'), esc(sale.patientName)) : ''}
 ${line(t('subtotal'), money(sale.subtotal, cur))}
 ${sale.discount ? line(t('discount'), '- ' + money(sale.discount, cur)) : ''}
 ${line(t('total'), money(sale.total, cur), true)}
+${sale.pointsEarned || sale.pointsUsed ? line('⭐ ' + t('points'), (sale.pointsUsed ? '-' + sale.pointsUsed + ' ' : '') + (sale.pointsEarned ? '+' + sale.pointsEarned + ' ' : '') + '(' + sale.pointsBal + ')') : ''}
 ${line(t('pay'), money(sale.paid, cur))}
 ${sale.due > 0 ? line(t('dueAmt'), money(sale.due, cur), true) : ''}
 ${sale.change > 0 ? line(t('change'), money(sale.change, cur)) : ''}

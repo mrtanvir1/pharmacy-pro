@@ -19,8 +19,28 @@ export const THEMES = {
   slate: ['#334155', '#0ea5e9'],
 };
 
+export const DASH_STATS = ['sale', 'cash', 'due', 'bills', 'totdue', 'items', 'stockval', 'profit'];
+export const DASH_BLOCKS = ['quick', 'low', 'out', 'exp'];
+export const dashPrefs = () => {
+  const d = S.ui.dash || {};
+  const fix = (all, ord) => [...(ord || []).filter((k) => all.includes(k)), ...all.filter((k) => !(ord || []).includes(k))];
+  return { hide: d.hide || [], stats: fix(DASH_STATS, d.stats), blocks: fix(DASH_BLOCKS, d.blocks) };
+};
+
+let logoEl = null, logoSrc = '';
+/** cached <img> of the shop logo (null if none or not decoded yet) */
+export function logoImage() {
+  const src = S.shop.logo || '';
+  if (!src) return null;
+  if (src !== logoSrc) { logoSrc = src; logoEl = new Image(); logoEl.src = src; }
+  return logoEl && logoEl.complete && logoEl.naturalWidth ? logoEl : null;
+}
+
+export const customerPoints = (id) => S.sales.reduce((a, s) => (s.customerId === id ? a + (Number(s.pointsEarned) || 0) - (Number(s.pointsUsed) || 0) : a), 0);
+
 export function applyUI() {
-  const [a, b] = THEMES[S.ui.theme] || THEMES.violet;
+  const [a, b] = S.ui.theme === 'custom' && S.ui.cA ? [S.ui.cA, S.ui.cB || S.ui.cA] : THEMES[S.ui.theme] || THEMES.violet;
+  document.documentElement.style.zoom = S.ui.zoom && S.ui.zoom !== 100 ? S.ui.zoom / 100 : '';
   const r = document.documentElement;
   r.style.setProperty('--a', a);
   r.style.setProperty('--b', b);
@@ -39,6 +59,7 @@ export async function loadAll() {
   S.ui = { ...S.ui, ...(await db.getSetting('ui', {})) };
   S.counter = await db.getSetting('counter', 0);
   applyUI();
+  logoImage();
 }
 
 export const saveShop = () => db.setSetting('shop', S.shop);
@@ -130,12 +151,16 @@ export function customerBalance(id) {
 export const totalDue = () => S.customers.reduce((a, c) => a + Math.max(0, customerBalance(c.id)), 0);
 
 /** Completes a sale: reduces stock, stores invoice, returns the sale. */
-export async function completeSale({ items, type, customer, patientName, discount, paid, walkName, walkPhone }) {
+export async function completeSale({ items, type, customer, patientName, discount, paid, walkName, walkPhone, redeem }) {
   const subtotal = items.reduce((a, i) => a + i.qty * i.price, 0);
   const disc = Math.min(Math.max(Number(discount) || 0, 0), subtotal);
   const total = subtotal - disc;
   let pd = paid === '' || paid == null ? total : Number(paid) || 0;
   const due = Math.max(0, total - pd);
+  const sh = S.shop;
+  const loy = !!(sh.loyOn && customer);
+  const pointsUsed = loy ? Math.min(Math.max(Math.floor(Number(redeem) || 0), 0), Math.max(0, customerPoints(customer.id))) : 0;
+  const pointsEarned = loy ? Math.floor(total / (Number(sh.loyEarn) || 100)) : 0;
   const change = Math.max(0, pd - total);
   if (due > 0 && !customer) throw new Error('needCustomer');
   S.counter += 1;
@@ -152,6 +177,7 @@ export async function completeSale({ items, type, customer, patientName, discoun
     patientName: patientName || '',
     staff: S.session ? S.session.name : '',
     items: items.map((i) => ({ pid: i.pid, name: i.name, qty: i.qty, unit: i.unit || 'pcs', per: i.per || 1, price: i.price, buy: (i.buy || 0) * (i.per || 1) })),
+    pointsUsed, pointsEarned, pointsBal: loy ? customerPoints(customer.id) + pointsEarned - pointsUsed : 0,
     subtotal, discount: disc, total, paid: Math.min(pd, total), due, change,
   };
   const id = await db.put('sales', sale);

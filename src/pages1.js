@@ -1,5 +1,5 @@
 import { t } from './i18n.js';
-import { S, dayKey, customerBalance, totalDue, saveProduct, deleteProduct, findByBarcode, completeSale, saveCustomer, savePayment, saveShop, addBatch, deductBatches, refreshExpiry } from './store.js';
+import { S, dayKey, customerBalance, totalDue, saveProduct, deleteProduct, findByBarcode, completeSale, customerPoints, dashPrefs, saveCustomer, savePayment, saveShop, addBatch, deductBatches, refreshExpiry } from './store.js';
 import { $, $$, esc, toast, modal, confirmBox, num, fmtDate, fmtTime, catLabel, CATS, UNITS, bnDigits } from './ui.js';
 import { money, receiptHTML, printHTML, receiptText } from './print.js';
 import { openScanner } from './scan.js';
@@ -34,34 +34,42 @@ export function dashboard(root) {
   const out = S.products.filter(isOut).length;
   const exp = S.products.filter((p) => isExpiring(p) && !isOut(p)).length;
   const stat = (c, l, v, e) => `<div class="stat ${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="e">${e}</div></div>`;
-  root.innerHTML = `
-    <div class="hero"><h2>${esc(S.shop.shopName || t('appName'))}</h2>
-      <p>${esc(S.shop.owner || '')}${S.shop.address ? ' • ' + esc(S.shop.address) : ''}</p></div>
-    <div class="grid g4">
-      ${stat('c1', t('todaySale'), M(sum('total')), '💰')}
-      ${stat('c2', t('todayCash'), M(sum('paid')), '💵')}
-      ${stat('c3', t('todayDue'), M(sum('due')), '📒')}
-      ${stat('c5', t('bills'), ts.length, '🧾')}
-      ${stat('c4', t('totalDue'), M(totalDue()), '⏳')}
-      ${stat('c6', t('totalItems'), S.products.length, '💊')}
-      ${canSeeCost() ? stat('c8', t('stockValue'), M(S.products.reduce((a, p) => a + (p.stock || 0) * (p.buy || 0), 0)), '📦') : stat('c8', t('stockValueSell'), M(S.products.reduce((a, p) => a + (p.stock || 0) * (p.retail || 0), 0)), '🏷️')}
-      ${S.ui.showProfit && canSeeCost() ? stat('c7', t('todayProfit'), M(profit), '📈') : stat('c7', t('lowStock'), low, '⚠️')}
-    </div>
-    <div class="card" style="margin-top:14px"><h3>${t('quickActions')}</h3>
+  const P = dashPrefs();
+  const lowL = S.products.filter(isLow), outL = S.products.filter(isOut), expL = S.products.filter((p) => isExpiring(p) && !isOut(p));
+  const STAT = {
+    sale: () => stat('c1', t('todaySale'), M(sum('total')), '💰'),
+    cash: () => stat('c2', t('todayCash'), M(sum('paid')), '💵'),
+    due: () => stat('c3', t('todayDue'), M(sum('due')), '📒'),
+    bills: () => stat('c5', t('bills'), ts.length, '🧾'),
+    totdue: () => stat('c4', t('totalDue'), M(totalDue()), '⏳'),
+    items: () => stat('c6', t('totalItems'), S.products.length, '💊'),
+    stockval: () => (canSeeCost() ? stat('c8', t('stockValue'), M(S.products.reduce((a, p) => a + (p.stock || 0) * (p.buy || 0), 0)), '📦') : stat('c8', t('stockValueSell'), M(S.products.reduce((a, p) => a + (p.stock || 0) * (p.retail || 0), 0)), '🏷️')),
+    profit: () => (S.ui.showProfit && canSeeCost() ? stat('c7', t('todayProfit'), M(profit), '📈') : stat('c7', t('lowStock'), low, '⚠️')),
+  };
+  const BLOCK = {
+    quick: () => `<div class="card" style="margin-top:14px"><h3>${t('quickActions')}</h3>
       <div class="qa">
         <button data-go="pos"><span class="e">🛒</span>${t('newSale')}</button>
         <button data-add><span class="e">➕</span>${t('addMedicine')}</button>
         <button data-scan><span class="e">📷</span>${t('scan')}</button>
         <button data-go="rx"><span class="e">📝</span>${t('scanRx')}</button>
-      </div></div>
-    <div class="grid g3">
-      <div class="card"><h3>⚠️ ${t('lowStock')} <span class="badge b-warn">${low}</span></h3>${listProducts(S.products.filter(isLow).slice(0, 6))}</div>
-      <div class="card"><h3>⛔ ${t('outStock')} <span class="badge b-bad">${out}</span></h3>${listProducts(S.products.filter(isOut).slice(0, 6))}</div>
-      <div class="card"><h3>⏰ ${t('expiring')} <span class="badge b-warn">${exp}</span></h3>${listProducts(S.products.filter((p) => isExpiring(p) && !isOut(p)).slice(0, 6), true)}</div>
-    </div>`;
+      </div></div>`,
+    low: () => `<div class="card"><h3>⚠️ ${t('lowStock')} <span class="badge b-warn">${low}</span></h3>${listProducts(lowL.slice(0, 6))}</div>`,
+    out: () => `<div class="card"><h3>⛔ ${t('outStock')} <span class="badge b-bad">${out}</span></h3>${listProducts(outL.slice(0, 6))}</div>`,
+    exp: () => `<div class="card"><h3>⏰ ${t('expiring')} <span class="badge b-warn">${exp}</span></h3>${listProducts(expL.slice(0, 6), true)}</div>`,
+  };
+  const on = (k) => !P.hide.includes(k);
+  const lists = P.blocks.filter((k) => k !== 'quick' && on(k));
+  root.innerHTML = `
+    <div class="hero" style="display:flex;align-items:center;gap:14px">${S.shop.logo ? `<img src="${S.shop.logo}" style="height:54px;max-width:120px;object-fit:contain;background:#fff;border-radius:12px;padding:4px">` : ''}<div><h2>${esc(S.shop.shopName || t('appName'))}</h2>
+      <p>${esc(S.shop.owner || '')}${S.shop.address ? ' • ' + esc(S.shop.address) : ''}</p></div></div>
+    <div class="grid g4">${P.stats.filter(on).map((k) => STAT[k]()).join('')}</div>
+    ${on('quick') && P.blocks.indexOf('quick') === 0 ? BLOCK.quick() : ''}
+    ${lists.length ? `<div class="grid g3" style="margin-top:14px">${lists.map((k) => BLOCK[k]()).join('')}</div>` : ''}
+    ${on('quick') && P.blocks.indexOf('quick') !== 0 ? BLOCK.quick() : ''}`;
   root.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => navigate(b.dataset.go)));
-  $('[data-add]', root).onclick = () => addMedicineFlow();
-  $('[data-scan]', root).onclick = () => scanToStock();
+  const ad = $('[data-add]', root); if (ad) ad.onclick = () => addMedicineFlow();
+  const sc = $('[data-scan]', root); if (sc) sc.onclick = () => scanToStock();
 }
 
 function listProducts(list, showExp) {
@@ -217,7 +225,7 @@ export function stockPage(root) {
 }
 
 /* =============== POS (sell) =============== */
-export const cartState = { items: [], type: 'retail', customerId: null, patient: '', discount: '', paid: '', walkName: '', walkPhone: '' };
+export const cartState = { items: [], type: 'retail', customerId: null, patient: '', discount: '', pct: '', redeem: '', paid: '', walkName: '', walkPhone: '' };
 const R2 = (n) => Math.round(n * 100) / 100;
 const perOf = (p) => Math.max(1, Number(p.perBox) || 1);
 /** price of ONE selling unit ('pcs' or 'box') for the current sale type */
@@ -247,8 +255,13 @@ export function posPage(root) {
   const customer = () => S.customers.find((c) => c.id === C.customerId) || null;
   const totals = () => {
     const sub = C.items.reduce((a, i) => a + i.qty * i.price, 0);
-    const disc = Math.min(num(C.discount), sub);
-    return { sub, disc, total: sub - disc };
+    const cu = customer();
+    const pct = C.pct === '' || C.pct == null ? (cu && cu.discPct) || 0 : num(C.pct);
+    const pBal = S.shop.loyOn && cu ? Math.max(0, customerPoints(cu.id)) : 0;
+    const rp = Math.min(Math.floor(num(C.redeem)), pBal);
+    const pv = rp * (num(S.shop.loyVal) || 1);
+    const disc = Math.min(num(C.discount) + (sub * pct) / 100 + pv, sub);
+    return { sub, disc, total: sub - disc, pct, pBal, rp };
   };
   const drawProducts = () => {
     const list = S.products.filter((p) => !q || (p.name + ' ' + (p.generic || '') + ' ' + (p.barcode || '')).toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 60);
@@ -262,7 +275,7 @@ export function posPage(root) {
     }));
   };
   const drawCart = () => {
-    const { sub, disc, total } = totals();
+    const { sub, disc, total, pct, pBal, rp } = totals();
     const paidVal = C.paid === '' ? total : num(C.paid);
     const due = Math.max(0, total - paidVal);
     const cust = customer();
@@ -274,6 +287,8 @@ export function posPage(root) {
       <div class="totals" style="margin-top:10px">
         <div class="tr"><span>${t('subtotal')}</span><b>${M(sub)}</b></div>
         <div class="tr"><span>${t('discount')}</span><input class="inp price-in" id="disc" type="number" step="any" value="${C.discount}" placeholder="0"></div>
+        ${cust ? `<div class="tr"><span>${t('pctDisc')}</span><input class="inp price-in" id="pct" type="number" step="any" value="${C.pct === '' ? (pct || '') : C.pct}" placeholder="0"></div>` : ''}
+        ${cust && S.shop.loyOn ? `<div class="tr"><span>⭐ ${t('usePoints')} <small class="mut">(${pBal} ${t('availPoints')})</small></span><input class="inp price-in" id="rdm" type="number" min="0" max="${pBal}" value="${C.redeem}" placeholder="0"></div>` : ''}
         <div class="tr grand"><span>${t('total')}</span><span>${M(total)}</span></div>
         <div class="tr"><span>${t('paid')}</span><input class="inp price-in" id="paid" type="number" step="any" value="${C.paid}" placeholder="${total}"></div>
         <div class="tr"><span>${t('dueAmt')}</span><b class="${due > 0 ? 'bad' : ''}">${M(due)}</b></div></div>
@@ -302,17 +317,19 @@ export function posPage(root) {
     }));
     $$('[data-pr]', c).forEach((b) => (b.onchange = () => { C.items[+b.dataset.pr].price = num(b.value); drawCart(); }));
     const dEl = $('#disc', c); if (dEl) dEl.onchange = () => { C.discount = dEl.value; drawCart(); };
+    const pcEl = $('#pct', c); if (pcEl) pcEl.onchange = () => { C.pct = pcEl.value; drawCart(); };
+    const rdEl = $('#rdm', c); if (rdEl) rdEl.onchange = () => { C.redeem = rdEl.value; drawCart(); };
     const pEl = $('#paid', c); if (pEl) pEl.onchange = () => { C.paid = pEl.value; drawCart(); };
-    $('#cust', c).onchange = (e) => { C.customerId = e.target.value ? Number(e.target.value) : null; drawCart(); };
+    $('#cust', c).onchange = (e) => { C.customerId = e.target.value ? Number(e.target.value) : null; C.pct = ''; C.redeem = ''; drawCart(); };
     $('#pat', c).oninput = (e) => (C.patient = e.target.value);
     const wn = $('#wn', c); if (wn) wn.oninput = () => (C.walkName = wn.value);
     const wp = $('#wp', c); if (wp) wp.oninput = () => (C.walkPhone = wp.value);
     $('#nc', c).onclick = () => customerForm({}, (row) => { C.customerId = row.id; drawCart(); });
-    $('#clr', c).onclick = () => { Object.assign(C, { items: [], customerId: null, patient: '', discount: '', paid: '', walkName: '', walkPhone: '' }); drawCart(); };
+    $('#clr', c).onclick = () => { Object.assign(C, { items: [], customerId: null, patient: '', discount: '', pct: '', redeem: '', paid: '', walkName: '', walkPhone: '' }); drawCart(); };
     const finish = async (print) => {
       try {
-        const sale = await completeSale({ items: C.items, type: C.type, customer: customer(), patientName: C.patient, discount: C.discount, paid: C.paid, walkName: C.walkName, walkPhone: C.walkPhone });
-        Object.assign(C, { items: [], customerId: null, patient: '', discount: '', paid: '', walkName: '', walkPhone: '' });
+        const sale = await completeSale({ items: C.items, type: C.type, customer: customer(), patientName: C.patient, discount: disc, redeem: rp, paid: C.paid, walkName: C.walkName, walkPhone: C.walkPhone });
+        Object.assign(C, { items: [], customerId: null, patient: '', discount: '', pct: '', redeem: '', paid: '', walkName: '', walkPhone: '' });
         drawCart(); drawProducts();
         toast(t('saved'));
         showInvoice(sale, print);
@@ -400,13 +417,14 @@ export function customerForm(c = {}, after) {
     <div><label class="f">${t('phone')}</label><input class="inp" id="p" value="${esc(c.phone || '')}" inputmode="tel"></div>
     <div><label class="f">${t('type')}</label><select class="inp" id="ty"><option value="retail" ${c.type !== 'wholesale' ? 'selected' : ''}>${t('retail')}</option><option value="wholesale" ${c.type === 'wholesale' ? 'selected' : ''}>${t('wholesale')}</option></select></div>
     <div class="full"><label class="f">${t('address')}</label><input class="inp" id="a" value="${esc(c.address || '')}"></div>
+    <div class="full"><label class="f">${t('custDisc')}</label><input class="inp" id="dp" type="number" step="any" value="${c.discPct ?? ''}" inputmode="decimal"></div>
     <div class="full"><label class="f">${t('openingDue')}</label><input class="inp" id="o" type="number" step="any" value="${c.opening ?? ''}"></div></div>
     <div class="row" style="margin-top:14px">${c.id ? `<button class="btn danger" id="dl">🗑</button>` : ''}<button class="btn grow" id="cx">${t('cancel')}</button><button class="btn primary grow" id="sv">${t('save')}</button></div>`, ({ el, close }) => {
     $('#cx', el).onclick = close;
     if (c.id) $('#dl', el).onclick = async () => { if (await confirmBox(t('confirmDelete'))) { await (await import('./store.js')).deleteCustomer(c.id); close(); after && after(); } };
     $('#sv', el).onclick = async () => {
       const name = $('#n', el).value.trim(); if (!name) return toast(t('fillAll'), true);
-      const row = await saveCustomer({ ...c, name, phone: $('#p', el).value.trim(), address: $('#a', el).value.trim(), type: $('#ty', el).value, opening: num($('#o', el).value) });
+      const row = await saveCustomer({ ...c, name, phone: $('#p', el).value.trim(), address: $('#a', el).value.trim(), type: $('#ty', el).value, opening: num($('#o', el).value), discPct: num($('#dp', el).value) });
       close(); toast(t('saved')); after && after(row);
     };
   });

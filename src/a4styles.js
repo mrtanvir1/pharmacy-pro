@@ -15,7 +15,8 @@ const FONT = "'Noto Sans Bengali','Hind Siliguri','Segoe UI',Arial,sans-serif";
 export function invoiceA4Body(sale, shop, forImage = true, style = 'emerald') {
   const cur = shop.currency || '৳';
   const M = (n) => money(n, cur);
-  const name = esc(shop.shopName || 'Pharmacy');
+  const logo = shop.logo ? `<img src="${shop.logo}" style="height:58px;max-width:150px;object-fit:contain;vertical-align:middle;margin-right:14px;background:#fff;border-radius:10px;padding:4px">` : '';
+  const name = logo + esc(shop.shopName || 'Pharmacy');
   const cust = sale.customerName || t('walkIn');
   const items = sale.items;
   const contact = [shop.address, shop.phone ? `${t('phone')}: ${shop.phone}` : '', shop.owner].filter(Boolean).map(esc);
@@ -33,6 +34,7 @@ export function invoiceA4Body(sale, shop, forImage = true, style = 'emerald') {
     <div style="display:flex;justify-content:space-between;padding:6px 0"><span>${t('subtotal')}</span><b>${M(sale.subtotal)}</b></div>
     ${sale.discount ? `<div style="display:flex;justify-content:space-between;padding:6px 0"><span>${t('discount')}</span><b>- ${M(sale.discount)}</b></div>` : ''}
     <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;margin:6px -14px;${o.grand}"><span>${t('total')}</span><span style="font-size:22px;font-weight:800">${M(sale.total)}</span></div>
+    ${sale.pointsEarned || sale.pointsUsed ? `<div style="display:flex;justify-content:space-between;padding:4px 0;font-size:13px;color:#64748b"><span>⭐ ${t('points')}</span><span>${sale.pointsUsed ? '−' + sale.pointsUsed + ' ' : ''}${sale.pointsEarned ? '+' + sale.pointsEarned + ' ' : ''}(${t('pointsBal')}: ${sale.pointsBal})</span></div>` : ''}
     <div style="display:flex;justify-content:space-between;padding:6px 0"><span>${t('pay')}</span><b>${M(sale.paid)}</b></div>
     ${due ? `<div style="display:flex;justify-content:space-between;padding:6px 0;color:#dc2626;font-weight:800"><span>${t('dueAmt')}</span><span>${M(sale.due)}</span></div>` : ''}</div></div>`;
   const footer = (c) => `<div style="position:absolute;left:44px;right:44px;bottom:30px;text-align:center;color:${c};font-size:13px;border-top:1px dashed #cbd5e1;padding-top:10px">${esc(shop.footer || t('thanks'))}</div>`;

@@ -3,6 +3,7 @@
 import { Capacitor } from '@capacitor/core';
 import { t } from './i18n.js';
 import { money } from './print.js';
+import { logoImage } from './store.js';
 
 export const isNative = () => Capacitor.isNativePlatform();
 
@@ -65,6 +66,8 @@ export function drawReceipt(sale, shop, paper = '80') {
   const rule = () => ops.push({ k: 'h' });
   const gap = (h = 6) => ops.push({ k: 'g', h });
 
+  const lg = logoImage();
+  if (lg) { const h = Math.min(80, Math.round((W * 0.5) * lg.naturalHeight / lg.naturalWidth)); ops.push({ k: 'i', img: lg, h, w: Math.round(h * lg.naturalWidth / lg.naturalHeight) }); }
   text(shop.shopName || 'Pharmacy', { size: fs + 8, bold: true, align: 'center' });
   if (shop.address) text(shop.address, { size: fs - 4, align: 'center' });
   if (shop.phone) text(shop.phone, { size: fs - 4, align: 'center' });
@@ -84,6 +87,7 @@ export function drawReceipt(sale, shop, paper = '80') {
   row(t('subtotal'), money(sale.subtotal, cur));
   if (sale.discount) row(t('discount'), '- ' + money(sale.discount, cur));
   row(t('total'), money(sale.total, cur), { bold: true, size: fs + 4 });
+  if (sale.pointsEarned || sale.pointsUsed) row('* ' + t('points'), (sale.pointsUsed ? '-' + sale.pointsUsed + ' ' : '') + (sale.pointsEarned ? '+' + sale.pointsEarned + ' ' : '') + '(' + sale.pointsBal + ')');
   row(t('pay'), money(sale.paid, cur));
   if (sale.due > 0) row(t('dueAmt'), money(sale.due, cur), { bold: true });
   if (sale.change > 0) row(t('change'), money(sale.change, cur));
@@ -92,7 +96,7 @@ export function drawReceipt(sale, shop, paper = '80') {
   gap(10);
 
   const lh = (sz) => Math.round(sz * 1.35);
-  const H = ops.reduce((a, o) => a + (o.k === 'h' ? 12 : o.k === 'g' ? o.h : lh(o.sz)), 0) + 8;
+  const H = ops.reduce((a, o) => a + (o.k === 'h' ? 12 : o.k === 'g' ? o.h : o.k === 'i' ? o.h + 6 : lh(o.sz)), 0) + 8;
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const c = cv.getContext('2d');
@@ -102,6 +106,7 @@ export function drawReceipt(sale, shop, paper = '80') {
   for (const o of ops) {
     if (o.k === 'h') { c.fillRect(pad, y + 5, W - pad * 2, 2); y += 12; continue; }
     if (o.k === 'g') { y += o.h; continue; }
+    if (o.k === 'i') { c.drawImage(o.img, Math.round((W - o.w) / 2), y, o.w, o.h); y += o.h + 6; continue; }
     c.font = font(o.sz, o.bold);
     if (o.k === 't') {
       c.textAlign = o.align === 'center' ? 'center' : 'left';

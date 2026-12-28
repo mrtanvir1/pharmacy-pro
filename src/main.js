@@ -6,6 +6,7 @@ import { checkAccess, registerUser, loginUser, logoutUser, resetPassword } from 
 import { dashboard, stockPage, posPage, duePage, productForm } from './pages1.js';
 import { rxPage, reportPage, settingsPage } from './pages2.js';
 import { morePage, expiryPage, orderPage, buyPage, returnsPage, cashPage } from './pages3.js';
+import { labelsPage } from './labels.js';
 import { startPage } from './start.js';
 import { needLock, lockScreen, pageAllowed } from './staff.js';
 import { autoBackup } from './backup.js';
@@ -14,7 +15,7 @@ import { Capacitor } from '@capacitor/core';
 const ALL_PAGES = [
   ['dash', '🏠', dashboard], ['pos', '🛒', posPage], ['stock', '💊', stockPage], ['due', '📒', duePage], ['more', '🧩', morePage],
   ['rx', '📝', rxPage], ['expiry', '⏰', expiryPage], ['order', '📋', orderPage], ['buy', '🚚', buyPage], ['returns', '↩️', returnsPage],
-  ['cash', '🧮', cashPage], ['report', '📊', reportPage], ['start', '🏪', startPage], ['settings', '⚙️', settingsPage],
+  ['cash', '🧮', cashPage], ['report', '📊', reportPage], ['labels', '🏷️', labelsPage], ['start', '🏪', startPage], ['settings', '⚙️', settingsPage],
 ];
 const SIDE_HIDE = ['more'];
 const MOBILE = ['dash', 'pos', 'stock', 'due', 'more'];

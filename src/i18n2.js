@@ -1,7 +1,13 @@
 // Extra Bangla / English texts for expiry, purchases, returns, cash closing, staff, catalog import.
 export const X = {
   bn: {
-    start: 'নতুন ফার্মেসি শুরু', pressBackAgain: 'বের হতে আবার ব্যাক চাপুন',
+    start: 'নতুন ফার্মেসি শুরু',
+    logo: 'দোকানের লোগো', logoHelp: 'ইনভয়েস/রসিদের উপরে বসবে। ছোট স্কয়ার বা আড়াআড়ি ছবি ভালো।', logoPick: 'লোগো বাছুন', logoRemove: 'মুছুন',
+    loyalty: 'ডিসকাউন্ট ও পয়েন্ট', loyOn: 'গ্রাহক পয়েন্ট চালু', loyEarn: 'প্রতি কত টাকা কেনায় ১ পয়েন্ট', loyVal: '১ পয়েন্টের মূল্য (টাকা)', points: 'পয়েন্ট', pointsBal: 'মোট', usePoints: 'পয়েন্ট ভাঙান', pctDisc: 'ডিসকাউন্ট %', custDisc: 'নিয়মিত ডিসকাউন্ট %', availPoints: 'আছে',
+    labels: 'বারকোড লেবেল', labelHelp: 'ওষুধ বাছুন, কপি সংখ্যা দিন, লেবেল প্রিন্ট করুন (ফোন প্রিন্টার/PDF)।', labelSize: 'লেবেল সাইজ', labelSheet: 'A4 শিট (৩×১০)', labelT50: 'থার্মাল ৫০×৩০ মিমি', labelT38: 'থার্মাল ৩৮×২৫ মিমি', genCodes: 'বারকোড নেই এমনগুলোর কোড বানান', genDone: 'কোড বানানো হয়েছে', printLabels: 'লেবেল প্রিন্ট', copies: 'কপি', noCode: 'কোড নেই', selAll: 'সব বাছুন', showPrice: 'দাম দেখান',
+    dashCustom: 'ড্যাশবোর্ড সাজান', dashHelp: 'কার্ড চালু/বন্ধ করুন ও ↑↓ দিয়ে ক্রম বদলান।', myColors: 'নিজের রং', colorA: 'প্রধান রং', colorB: 'দ্বিতীয় রং', textSize: 'লেখার সাইজ', resetDash: 'আগের মতো করুন',
+    d_sale: 'আজকের বিক্রি', d_cash: 'আজকের নগদ', d_due: 'আজকের বাকি', d_bills: 'বিল', d_totdue: 'মোট বাকি', d_items: 'মোট ওষুধ', d_stockval: 'স্টকের মূল্য', d_profit: 'আজকের লাভ / কম স্টক', d_quick: 'দ্রুত কাজ', d_low: 'কম স্টক তালিকা', d_out: 'শেষ হওয়া তালিকা', d_exp: 'মেয়াদ তালিকা',
+ pressBackAgain: 'বের হতে আবার ব্যাক চাপুন',
     more: 'আরও', order: 'অর্ডার লিস্ট', buy: 'ক্রয় ও সরবরাহকারী', returns: 'রিটার্ন', cash: 'ক্যাশ হিসাব', lockNow: 'লক করুন',
     expired: 'মেয়াদ শেষ', expiredValue: 'মেয়াদোত্তীর্ণ মালের দাম (ক্রয়)', batchNo: 'ব্যাচ নং', optional: 'ঐচ্ছিক',
     supplier: 'সরবরাহকারী', creditAmt: 'কোম্পানি থেকে ফেরত পাওনা (৳)', writeOff: 'বাদ দিন (ফেলে দেওয়া/ফেরত)', writeOffHelp: 'স্টক থেকে কমে যাবে। কোম্পানি টাকা ফেরত দিলে পরিমাণ লিখুন, নইলে ০ রাখুন (ক্ষতি হিসেবে ধরা হবে)।',
@@ -27,7 +33,13 @@ export const X = {
     remindAll: 'বাকির রিমাইন্ডার পাঠান', remindAllHelp: 'যাদের বাকি আছে ও ফোন নম্বর আছে তাদের তালিকা। প্রতিটির পাশের বাটনে চাপলে মেসেজ লেখা অবস্থায় SMS/WhatsApp খুলবে, আপনি শুধু পাঠান চাপবেন।', minDue: 'ন্যূনতম বাকি', sentMark: 'পাঠানো হয়েছে', noDueWithPhone: 'ফোন নম্বরসহ বাকি-ওয়ালা কেউ নেই',
   },
   en: {
-    start: 'Start a pharmacy', pressBackAgain: 'Press back again to exit',
+    start: 'Start a pharmacy',
+    logo: 'Shop logo', logoHelp: 'Printed at the top of invoices/receipts. A small square or wide image works best.', logoPick: 'Choose logo', logoRemove: 'Remove',
+    loyalty: 'Discount & points', loyOn: 'Customer points enabled', loyEarn: 'Spend per 1 point', loyVal: 'Value of 1 point', points: 'Points', pointsBal: 'Total', usePoints: 'Redeem points', pctDisc: 'Discount %', custDisc: 'Regular discount %', availPoints: 'available',
+    labels: 'Barcode labels', labelHelp: 'Pick medicines, set copies, print labels (phone printer / PDF).', labelSize: 'Label size', labelSheet: 'A4 sheet (3×10)', labelT50: 'Thermal 50×30 mm', labelT38: 'Thermal 38×25 mm', genCodes: 'Generate codes for items without barcode', genDone: 'Codes generated', printLabels: 'Print labels', copies: 'Copies', noCode: 'No code', selAll: 'Select all', showPrice: 'Show price',
+    dashCustom: 'Customize dashboard', dashHelp: 'Turn cards on/off and reorder with ↑↓.', myColors: 'My colours', colorA: 'Main colour', colorB: 'Second colour', textSize: 'Text size', resetDash: 'Reset',
+    d_sale: "Today's sales", d_cash: "Today's cash", d_due: "Today's due", d_bills: 'Bills', d_totdue: 'Total due', d_items: 'Total medicines', d_stockval: 'Stock value', d_profit: "Today's profit / Low stock", d_quick: 'Quick actions', d_low: 'Low stock list', d_out: 'Out of stock list', d_exp: 'Expiry list',
+ pressBackAgain: 'Press back again to exit',
     more: 'More', order: 'Order list', buy: 'Purchases & suppliers', returns: 'Returns', cash: 'Cash book', lockNow: 'Lock now',
     expired: 'Expired', expiredValue: 'Expired stock value (cost)', batchNo: 'Batch no', optional: 'optional',
     supplier: 'Supplier', creditAmt: 'Credit from company (৳)', writeOff: 'Write off (discard / return)', writeOffHelp: 'Stock will be reduced. Enter the credit if the company refunds, else keep 0 (counted as a loss).',
