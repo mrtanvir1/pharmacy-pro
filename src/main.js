@@ -1,11 +1,12 @@
 import './style.css';
 import { t } from './i18n.js';
 import { S, loadAll } from './store.js';
-import { $, $$, esc } from './ui.js';
+import { $, $$, esc, closeTopModal, toast } from './ui.js';
 import { checkAccess, registerUser, loginUser, logoutUser, resetPassword } from './license.js';
 import { dashboard, stockPage, posPage, duePage, productForm } from './pages1.js';
 import { rxPage, reportPage, settingsPage } from './pages2.js';
 import { morePage, expiryPage, orderPage, buyPage, returnsPage, cashPage } from './pages3.js';
+import { startPage } from './start.js';
 import { needLock, lockScreen, pageAllowed } from './staff.js';
 import { autoBackup } from './backup.js';
 import { Capacitor } from '@capacitor/core';
@@ -13,7 +14,7 @@ import { Capacitor } from '@capacitor/core';
 const ALL_PAGES = [
   ['dash', '🏠', dashboard], ['pos', '🛒', posPage], ['stock', '💊', stockPage], ['due', '📒', duePage], ['more', '🧩', morePage],
   ['rx', '📝', rxPage], ['expiry', '⏰', expiryPage], ['order', '📋', orderPage], ['buy', '🚚', buyPage], ['returns', '↩️', returnsPage],
-  ['cash', '🧮', cashPage], ['report', '📊', reportPage], ['settings', '⚙️', settingsPage],
+  ['cash', '🧮', cashPage], ['report', '📊', reportPage], ['start', '🏪', startPage], ['settings', '⚙️', settingsPage],
 ];
 const SIDE_HIDE = ['more'];
 const MOBILE = ['dash', 'pos', 'stock', 'due', 'more'];
@@ -39,7 +40,21 @@ function shell() {
   const fn = PAGES.find((p) => p[0] === cur)[2];
   fn(page, render);
 }
-const go = (p) => { cur = p; shell(); window.scrollTo(0, 0); };
+const hist = [];
+const go = (p) => { if (p !== cur) hist.push(cur); cur = p; shell(); window.scrollTo(0, 0); };
+let lastBack = 0;
+async function setupBack() {
+  if (!Capacitor.isNativePlatform()) return;
+  const { App } = await import('@capacitor/app');
+  App.addListener('backButton', () => {
+    if (closeTopModal()) return;
+    while (hist.length) { const p = hist.pop(); if (p !== cur && pages().find((x) => x[0] === p)) { cur = p; shell(); window.scrollTo(0, 0); return; } }
+    if (cur !== 'dash') { cur = 'dash'; shell(); window.scrollTo(0, 0); return; }
+    if (Date.now() - lastBack < 2000) return App.exitApp();
+    lastBack = Date.now(); toast(t('pressBackAgain'));
+  });
+}
+setupBack();
 window.__go = go;
 export const render = () => shell();
 

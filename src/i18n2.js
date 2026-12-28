@@ -1,6 +1,7 @@
 // Extra Bangla / English texts for expiry, purchases, returns, cash closing, staff, catalog import.
 export const X = {
   bn: {
+    start: 'নতুন ফার্মেসি শুরু', pressBackAgain: 'বের হতে আবার ব্যাক চাপুন',
     more: 'আরও', order: 'অর্ডার লিস্ট', buy: 'ক্রয় ও সরবরাহকারী', returns: 'রিটার্ন', cash: 'ক্যাশ হিসাব', lockNow: 'লক করুন',
     expired: 'মেয়াদ শেষ', expiredValue: 'মেয়াদোত্তীর্ণ মালের দাম (ক্রয়)', batchNo: 'ব্যাচ নং', optional: 'ঐচ্ছিক',
     supplier: 'সরবরাহকারী', creditAmt: 'কোম্পানি থেকে ফেরত পাওনা (৳)', writeOff: 'বাদ দিন (ফেলে দেওয়া/ফেরত)', writeOffHelp: 'স্টক থেকে কমে যাবে। কোম্পানি টাকা ফেরত দিলে পরিমাণ লিখুন, নইলে ০ রাখুন (ক্ষতি হিসেবে ধরা হবে)।',
@@ -26,6 +27,7 @@ export const X = {
     remindAll: 'বাকির রিমাইন্ডার পাঠান', remindAllHelp: 'যাদের বাকি আছে ও ফোন নম্বর আছে তাদের তালিকা। প্রতিটির পাশের বাটনে চাপলে মেসেজ লেখা অবস্থায় SMS/WhatsApp খুলবে, আপনি শুধু পাঠান চাপবেন।', minDue: 'ন্যূনতম বাকি', sentMark: 'পাঠানো হয়েছে', noDueWithPhone: 'ফোন নম্বরসহ বাকি-ওয়ালা কেউ নেই',
   },
   en: {
+    start: 'Start a pharmacy', pressBackAgain: 'Press back again to exit',
     more: 'More', order: 'Order list', buy: 'Purchases & suppliers', returns: 'Returns', cash: 'Cash book', lockNow: 'Lock now',
     expired: 'Expired', expiredValue: 'Expired stock value (cost)', batchNo: 'Batch no', optional: 'optional',
     supplier: 'Supplier', creditAmt: 'Credit from company (৳)', writeOff: 'Write off (discard / return)', writeOffHelp: 'Stock will be reduced. Enter the credit if the company refunds, else keep 0 (counted as a loss).',

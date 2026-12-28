@@ -16,12 +16,15 @@ export function toast(msg, bad = false) {
 }
 
 /** Opens a bottom-sheet modal. Returns {el, close}. */
+const stack = [];
+export function closeTopModal() { while (stack.length) { const c = stack.pop(); if (c.bg.isConnected) { c.bg.remove(); return true; } } return false; }
 export function modal(html, onMount) {
   const bg = document.createElement('div');
   bg.className = 'modal-bg';
   bg.innerHTML = `<div class="modal">${html}</div>`;
   document.body.appendChild(bg);
   const close = () => bg.remove();
+  stack.push({ bg });
   bg.addEventListener('mousedown', (e) => { if (e.target === bg) close(); });
   const api = { el: bg.firstElementChild, close };
   onMount && onMount(api);
