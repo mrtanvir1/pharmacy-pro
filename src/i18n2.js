@@ -2,6 +2,8 @@
 export const X = {
   bn: {
     start: 'নতুন ফার্মেসি শুরু',
+    tagScan: 'প্রাইস/মেয়াদ ট্যাগ স্ক্যান', tagHelp: 'প্রাইস ট্যাগ বা মেয়াদের লেবেল ক্যামেরার সামনে ধরুন — পড়া হলেই এই ওষুধে বসে যাবে', mrpBoxWord: 'বক্সের দাম', mrpPcWord: 'পিসের দাম', viewStock: 'স্টকে দেখুন', addedFlag: 'স্টকে যোগ হয়েছে',
+
     liveFrames: 'ফ্রেম', liveNoText: 'লেখা পড়া যায়নি',
     snapNow: 'ছবি তুলুন', addNow: 'এখনই যোগ', autoAdd: 'অটো যোগ', liveShow: 'বক্স/পাতা ক্যামেরার সামনে ধরুন', liveWarm: 'স্ক্যানার চালু হচ্ছে…', liveNext: 'পরের বক্স দেখান', liveNoPrice: 'দাম নেই — পরে দিন', liveReading: 'পড়া হচ্ছে…', liveNone: 'কিছু চেনা গেল না — কাছ থেকে, আলো ফেলে আবার চেষ্টা করুন',
  animations: 'অ্যানিমেশন ইফেক্ট', boxFromAdd: 'বক্সের ছবি তুলে যোগ করুন',
@@ -39,6 +41,8 @@ export const X = {
   },
   en: {
     start: 'Start a pharmacy',
+    tagScan: 'Scan price / expiry tag', tagHelp: 'Hold the price tag or expiry label to the camera — it is applied to this medicine as soon as it is read', mrpBoxWord: 'Box price', mrpPcWord: 'Piece price', viewStock: 'View in stock', addedFlag: 'Added to stock',
+
     liveFrames: 'frames', liveNoText: 'no text read',
     snapNow: 'Snap', addNow: 'Add now', autoAdd: 'Auto-add', liveShow: 'Hold a box / strip in front of the camera', liveWarm: 'Starting scanner…', liveNext: 'Show the next box', liveNoPrice: 'no price — set later', liveReading: 'Reading…', liveNone: 'Nothing recognised — move closer, add light and retry',
  animations: 'Animation effects', boxFromAdd: 'Add from a box photo',

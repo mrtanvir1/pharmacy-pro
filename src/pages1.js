@@ -205,17 +205,20 @@ function addStockForm(p, afterSave) {
 /* =============== STOCK PAGE =============== */
 export function stockPage(root) {
   let q = '', f = 'all';
+  const flash = new Set(window.__flash || []); window.__flash = null;
+  if (flash.size) setTimeout(() => { flash.clear(); }, 9000);
   const draw = () => {
     const list = S.products
       .filter((p) => (!q || (p.name + ' ' + (p.generic || '') + ' ' + (p.barcode || '') + ' ' + (p.company || '')).toLowerCase().includes(q)) &&
         (f === 'all' || (f === 'low' && isLow(p)) || (f === 'out' && isOut(p)) || (f === 'exp' && isExpiring(p) && !isOut(p))))
       .sort((a, b) => a.name.localeCompare(b.name));
     $('#plist', root).innerHTML = list.length
-      ? list.map((p) => `<div class="li" data-id="${p.id}"><div class="av">${esc(p.name[0] || '?').toUpperCase()}</div>
+      ? list.map((p) => `<div class="li ${flash.has(p.id) ? 'flash' : ''}" data-id="${p.id}"><div class="av">${esc(p.name[0] || '?').toUpperCase()}</div>
         <div class="grow"><div class="t">${esc(p.name)}</div><div class="s">${esc(p.generic || '')} ${p.company ? '• ' + esc(p.company) : ''} ${p.expiry ? '• ' + esc(p.expiry) : ''}</div>
         <div class="s">${canSeeCost() ? t('buyPrice') + ' ' + M(p.buy) + ' • ' : ''}${t('retail')} ${M(p.retail)} • ${t('wholesale')} ${M(p.wholesale)}</div></div>
-        <div class="end"><div class="big ${isOut(p) ? 'bad' : isLow(p) ? 'warn' : ''}">${p.stock || 0}</div><div class="s">${t(p.unit || 'pcs')}${(p.perBox || 1) > 1 ? `<br>${fmtStock(p)}` : ''}</div>${isExpired(p) ? `<span class="badge b-bad">EXP</span>` : ''}</div></div>`).join('')
+        <div class="end">${flash.has(p.id) ? `<span class="badge b-ok flashb">✓ ${t('addedFlag')}</span>` : ''}<div class="big ${isOut(p) ? 'bad' : isLow(p) ? 'warn' : ''}">${p.stock || 0}</div><div class="s">${t(p.unit || 'pcs')}${(p.perBox || 1) > 1 ? `<br>${fmtStock(p)}` : ''}</div>${isExpired(p) ? `<span class="badge b-bad">EXP</span>` : ''}</div>${isOwner() ? `<button class="btn sm" data-cam="${p.id}" title="${t('tagScan')}">📷</button>` : ''}</div>`).join('')
       : `<div class="empty"><div class="e">💊</div>${t('noResult')}</div>`;
+    $$('[data-cam]', root).forEach((b) => (b.onclick = (e) => { e.stopPropagation(); const p = S.products.find((x) => x.id == b.dataset.cam); if (p) import('./tagscan.js').then((m) => m.tagScanFlow(p, draw)); }));
     $$('#plist .li', root).forEach((r) => (r.onclick = () => { const p = S.products.find((x) => x.id == r.dataset.id); if (isOwner()) productForm(p, draw); else showSubstitutes(p, () => {}); }));
   };
   root.innerHTML = `<div class="card">

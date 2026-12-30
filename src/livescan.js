@@ -22,7 +22,7 @@ export function liveScanFlow(afterSave) {
     <div class="lhud" id="hud"></div></div>
     <div class="lbar"><div class="lprog"><i id="lp"></i></div>
       <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn sm light" id="snap">📸 ${t('snapNow')}</button><button class="btn sm light" id="gal">🖼</button><button class="btn sm light" id="addnow" disabled>⚡ ${t('addNow')}</button>
-        <label class="lauto"><input type="checkbox" id="auto" ${S.ui.liveAuto === false ? '' : 'checked'}> ${t('autoAdd')}</label><button class="btn sm danger" id="cls">✕</button></div>
+        <label class="lauto"><input type="checkbox" id="auto" ${S.ui.liveAuto === false ? '' : 'checked'}> ${t('autoAdd')}</label><button class="btn sm green" id="tostock" disabled>📦 ${t('viewStock')}</button><button class="btn sm danger" id="cls">✕</button></div>
       <div class="llist" id="llist"></div></div>
     <input type="file" id="fg" accept="image/*" class="hide">`;
   document.body.appendChild(wrap);
@@ -30,6 +30,7 @@ export function liveScanFlow(afterSave) {
   let closed = false, controls = null, busy = false, cooldownUntil = 0;
   const diag = { ms: 0, n: 0, err: '', last: '' };
   const log = []; // added items
+  const addedIds = new Set();
 
   /* ---------- evidence accumulated while the same box is in view ---------- */
   const fresh = () => ({ frames: 0, cand: new Map(), exp: new Map(), mrp: new Map(), batch: new Map(), pack: new Map(), code: '', readyAt: 0, startAt: Date.now() });
@@ -109,6 +110,7 @@ export function liveScanFlow(afterSave) {
     if (exp) addBatch(p, add, exp, bno); else if (isNew) p.expiry = '';
     const saved = await saveProduct(p);
     beep();
+    addedIds.add(saved.id || p.id);
     log.unshift({ id: saved.id || p.id, prev, isNew, name: p.name, add, exp, noPrice, per });
     drawLog(); afterSave && afterSave(saved);
     E = fresh();
@@ -116,6 +118,7 @@ export function liveScanFlow(afterSave) {
     setTimeout(() => { if (!closed) drawHud(); }, 2600);
   };
   const drawLog = () => {
+    $('#tostock', wrap).disabled = !addedIds.size;
     list.innerHTML = log.slice(0, 4).map((l, i) => `<div class="litem"><div class="grow"><b>${esc(l.name)}</b> <span class="mut">+${l.add}${l.exp ? ' • ' + esc(l.exp) : ''}${l.noPrice ? ' • ' + t('liveNoPrice') : ''}</span></div>
       <button class="btn sm" data-ed="${i}">✏️</button><button class="btn sm danger" data-un="${i}">↩</button></div>`).join('');
     $$('[data-un]', list).forEach((b) => (b.onclick = async () => {
@@ -130,8 +133,9 @@ export function liveScanFlow(afterSave) {
   };
 
   /* ---------- camera + loops ---------- */
-  const close = () => { if (closed) return; closed = true; try { controls && controls.stop(); } catch { /* ignore */ } wrap.remove(); afterSave && afterSave(); };
+  const close = () => { if (closed) return; closed = true; try { controls && controls.stop(); } catch { /* ignore */ } wrap.remove(); if (addedIds.size) { window.__flash = [...addedIds]; window.__go && window.__go('stock'); } else afterSave && afterSave(); };
   $('#cls', wrap).onclick = close;
+  $('#tostock', wrap).onclick = close;
   $('#auto', wrap).onchange = (e) => { S.ui.liveAuto = e.target.checked; import('./store.js').then((m) => m.saveUI()); };
   $('#addnow', wrap).onclick = () => commit();
 

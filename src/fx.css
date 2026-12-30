@@ -129,3 +129,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--a); }
 :root[data-fx='off'] *, :root[data-fx='off'] *::before, :root[data-fx='off'] *::after { animation: none !important; transition: none !important; }
 :root[data-fx='off'] body::before, :root[data-fx='off'] body::after { display: none; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
+
+.li.flash { animation: flashRow 1.6s ease 3; background: color-mix(in srgb, var(--ok) 18%, transparent); }
+@keyframes flashRow { 50% { background: color-mix(in srgb, var(--ok) 42%, transparent); transform: scale(1.015); } }
+.flashb { display: block; margin-bottom: 4px; }
