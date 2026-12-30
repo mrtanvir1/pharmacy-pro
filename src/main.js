@@ -1,4 +1,6 @@
 import './style.css';
+import './fx.css';
+import { initFx, countUp, pageIn } from './fx.js';
 import { t } from './i18n.js';
 import { S, loadAll } from './store.js';
 import { $, $$, esc, closeTopModal, toast } from './ui.js';
@@ -40,9 +42,10 @@ function shell() {
   const page = $('#page', root);
   const fn = PAGES.find((p) => p[0] === cur)[2];
   fn(page, render);
+  countUp(page);
 }
 const hist = [];
-const go = (p) => { if (p !== cur) hist.push(cur); cur = p; shell(); window.scrollTo(0, 0); };
+const go = (p) => { if (p !== cur) hist.push(cur); cur = p; shell(); pageIn($('#page')); window.scrollTo(0, 0); };
 let lastBack = 0;
 async function setupBack() {
   if (!Capacitor.isNativePlatform()) return;
@@ -56,6 +59,7 @@ async function setupBack() {
   });
 }
 setupBack();
+initFx();
 window.__go = go;
 export const render = () => shell();
 

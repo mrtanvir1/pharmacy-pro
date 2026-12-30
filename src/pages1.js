@@ -157,7 +157,8 @@ export function addMedicineFlow(afterSave, barcode) {
   modal(`<h2>📚 ${t('fromCatalog')}</h2><div class="mut" style="font-size:13px;margin-bottom:6px">${t('catalogHint')}</div>
     <input class="inp" id="cq" placeholder="${t('catalogSearch')}" autocomplete="off" autocapitalize="off">
     <div id="cl" style="margin-top:8px;max-height:52vh;overflow:auto"><div class="empty">${t('catalogLoading')}</div></div>
-    <button class="btn block" id="man" style="margin-top:10px">✍️ ${t('addManual')}</button>`, ({ el, close }) => {
+    <button class="btn primary block" id="boxs" style="margin-top:10px">📦 ${t('boxFromAdd')}</button>
+    <button class="btn block" id="man" style="margin-top:8px">✍️ ${t('addManual')}</button>`, ({ el, close }) => {
     const list = $('#cl', el);
     const draw = () => {
       const q = $('#cq', el).value;
@@ -171,6 +172,7 @@ export function addMedicineFlow(afterSave, barcode) {
     let timer;
     $('#cq', el).oninput = () => { clearTimeout(timer); timer = setTimeout(draw, 120); };
     $('#cq', el).focus();
+    $('#boxs', el).onclick = () => { close(); import('./boxscan.js').then((m) => m.boxScanFlow(afterSave)); };
     $('#man', el).onclick = () => { close(); productForm(barcode ? { barcode } : {}, afterSave); };
     loadCatalog().then(draw).catch(() => (list.innerHTML = `<div class="empty">${t('needInternet')}</div>`));
   });
@@ -273,7 +275,7 @@ export function posPage(root) {
       const p = S.products.find((x) => x.id == b.dataset.id);
       const unit = e.target.closest('[data-box]') ? 'box' : 'pcs';
       if (!(Number(p.stock) > 0)) return showSubstitutes(p, (x) => { if (addToCart(x, 1, 'pcs')) drawCart(); });
-      if (addToCart(p, 1, unit)) drawCart();
+      if (addToCart(p, 1, unit)) { drawCart(); import('./fx.js').then((m) => m.flyTo(b, $('#cart', root), unit === 'box' ? '📦' : '💊')); }
     }));
   };
   const drawCart = () => {

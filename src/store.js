@@ -17,6 +17,12 @@ export const THEMES = {
   sunset: ['#f43f5e', '#f59e0b'],
   berry: ['#c026d3', '#fb7185'],
   slate: ['#334155', '#0ea5e9'],
+  aurora: ['#06b6d4', '#8b5cf6'],
+  mango: ['#f59e0b', '#ef4444'],
+  forest: ['#15803d', '#14b8a6'],
+  rose: ['#e11d48', '#a855f7'],
+  midnight: ['#1e3a8a', '#7c3aed'],
+  lime: ['#65a30d', '#22d3ee'],
 };
 
 export const DASH_STATS = ['sale', 'cash', 'due', 'bills', 'totdue', 'items', 'stockval', 'profit'];
@@ -40,6 +46,7 @@ export const customerPoints = (id) => S.sales.reduce((a, s) => (s.customerId ===
 
 export function applyUI() {
   const [a, b] = S.ui.theme === 'custom' && S.ui.cA ? [S.ui.cA, S.ui.cB || S.ui.cA] : THEMES[S.ui.theme] || THEMES.violet;
+  document.documentElement.dataset.fx = S.ui.fx === false ? 'off' : 'on';
   document.documentElement.style.zoom = S.ui.zoom && S.ui.zoom !== 100 ? S.ui.zoom / 100 : '';
   const r = document.documentElement;
   r.style.setProperty('--a', a);

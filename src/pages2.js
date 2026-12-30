@@ -163,6 +163,7 @@ export function settingsPage(root, rerender) {
       <label class="f">${t('theme')}</label><div class="themes">${Object.entries(THEMES).map(([k, [a, b]]) => `<div class="theme-dot ${ui.theme === k ? 'on' : ''}" data-th="${k}" style="background:linear-gradient(135deg,${a},${b})"></div>`).join('')}</div>
       <label class="f">${t('myColors')}</label><div class="row" style="align-items:center"><span class="mut">${t('colorA')}</span><input type="color" id="cA" value="${ui.cA || '#7c3aed'}" style="width:48px;height:36px;border:0;background:none"><span class="mut">${t('colorB')}</span><input type="color" id="cB" value="${ui.cB || '#06b6d4'}" style="width:48px;height:36px;border:0;background:none"><button class="btn sm ${ui.theme === 'custom' ? 'primary' : ''}" id="cUse">✓</button></div>
       <label class="f">${t('textSize')}</label><div class="seg">${[90, 100, 110, 125].map((z) => `<button data-z="${z}" class="${(ui.zoom || 100) === z ? 'on' : ''}">${z}%</button>`).join('')}</div>
+      <div class="row sp" style="margin-top:12px"><span>✨ ${t('animations')}</span><input type="checkbox" id="fxo" ${ui.fx !== false ? 'checked' : ''} style="width:22px;height:22px"></div>
       <div class="row sp" style="margin-top:12px"><span>${t('dark')}</span><input type="checkbox" id="dk" ${ui.dark ? 'checked' : ''} style="width:22px;height:22px"></div>
       <div class="row sp" style="margin-top:8px"><span>${t('showProfit')}</span><input type="checkbox" id="sp" ${ui.showProfit ? 'checked' : ''} style="width:22px;height:22px"></div>
       <label class="f">${t('lowDefault')}</label><input class="inp" id="ld" type="number" value="${ui.lowDefault}"></div>
@@ -204,6 +205,7 @@ export function settingsPage(root, rerender) {
   $('#dk', root).onchange = async (e) => { S.ui.dark = e.target.checked; await saveUI(); };
   $('#sp', root).onchange = async (e) => { S.ui.showProfit = e.target.checked; await saveUI(); };
   $('#ld', root).onchange = async (e) => { S.ui.lowDefault = num(e.target.value) || 10; await saveUI(); };
+  $('#fxo', root).onchange = async (e) => { S.ui.fx = e.target.checked; await saveUI(); };
   $('#cUse', root).onclick = async () => { S.ui.cA = $('#cA', root).value; S.ui.cB = $('#cB', root).value; S.ui.theme = 'custom'; await saveUI(); rerender(); };
   $$('[data-z]', root).forEach((b) => (b.onclick = async () => { S.ui.zoom = +b.dataset.z; await saveUI(); rerender(); }));
   $('#lyo', root).onchange = async (e) => { S.shop.loyOn = e.target.checked; await saveShop(); };
