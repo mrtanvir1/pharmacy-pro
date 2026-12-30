@@ -15,6 +15,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(FileSaverPlugin.class);
+        registerPlugin(TextScannerPlugin.class);
         super.onCreate(savedInstanceState);
         List<String> need = new ArrayList<>();
         if (Build.VERSION.SDK_INT >= 31) {

@@ -35,8 +35,16 @@ jobs:
         run: |
           f=android/app/src/main/AndroidManifest.xml
           sed -i 's#<application#<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />\n    <application#' "$f"
-          cp android-overrides/MainActivity.java android-overrides/FileSaverPlugin.java android/app/src/main/java/com/pharmacypro/app/
+          cp android-overrides/MainActivity.java android-overrides/FileSaverPlugin.java android-overrides/TextScannerPlugin.java android/app/src/main/java/com/pharmacypro/app/
           sed -i 's#<application#<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />\n    <application#' "$f"
+      - name: ML Kit text recognition (offline, bundled model)
+        run: |
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          dependencies {
+              implementation 'com.google.mlkit:text-recognition:16.0.1'
+          }
+          GRADLE
       - name: Permanent signing key (from repository secrets) + version number
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

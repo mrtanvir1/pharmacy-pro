@@ -6,7 +6,7 @@ import { t } from './i18n.js';
 import { S, findByBarcode, saveProduct, deleteProduct, addBatch } from './store.js';
 import { $, $$, esc, toast, num } from './ui.js';
 import { money } from './print.js';
-import { recognize, warmOCR, matchProducts } from './ocr.js';
+import { recognize, warmOCR, matchProducts, ocrEngine, ocrError } from './ocr.js';
 import { catalogToProduct, loadCatalog } from './catalog.js';
 import { parseBoxText, matchCatalogScored, decodeBarcode, toCanvas } from './boxscan.js';
 
@@ -28,6 +28,7 @@ export function liveScanFlow(afterSave) {
   document.body.appendChild(wrap);
   const video = $('video', wrap), hud = $('#hud', wrap), list = $('#llist', wrap);
   let closed = false, controls = null, busy = false, cooldownUntil = 0;
+  const diag = { ms: 0, n: 0, err: '', last: '' };
   const log = []; // added items
 
   /* ---------- evidence accumulated while the same box is in view ---------- */
@@ -55,7 +56,7 @@ export function liveScanFlow(afterSave) {
     if (p) { const key = 'o|' + p.id; const c = E.cand.get(key) || { key, own: p, score: 0 }; c.score = Math.max(c.score, 6); E.cand.set(key, c); }
   };
   const ranked = () => [...E.cand.values()].sort((a, b) => b.score - a.score);
-  const confident = () => { const r = ranked(); return r.length && r[0].score >= 1.3 && (r.length < 2 || r[0].score - r[1].score >= 0.3) ? r[0] : null; };
+  const confident = () => { const r = ranked(); return r.length && r[0].score >= 1.0 && (r.length < 2 || r[0].score - r[1].score >= 0.3) ? r[0] : null; };
   const label = (c) => (c.own ? c.own.name : `${c.row[0]} ${c.row[1]} ${c.row[2]}`.replace(/\s+/g, ' ').trim());
   const gen = (c) => (c.own ? c.own.generic || '' : c.row[3]);
 
@@ -69,6 +70,7 @@ export function liveScanFlow(afterSave) {
       <div class="lname ${ok ? 'ok' : ''}">${top ? esc(label(top)) : t('liveShow')}${top && top.own ? ' <small>' + t('inStock') + '</small>' : ''}</div>
       <div class="lgen">${top ? esc(gen(top)) : ''}</div>
       <div class="lchips">${chip('📅', exp, exp)}${chip('💰', mrp, mrp)}${chip('🔢', E.code, E.code)}${best(E.batch) ? chip('🏷', best(E.batch), 1) : ''}</div>
+      <div class="ldiag">${esc(ocrEngine())} • ${diag.n} ${t('liveFrames')}${diag.ms ? ' • ' + diag.ms + 'ms' : ''}${diag.err ? ' • ⚠ ' + esc(diag.err) : ''}${diag.n && !diag.last.trim() ? ' • ' + t('liveNoText') : ''}${diag.last.trim() ? '<br>“' + esc(diag.last.replace(/\s+/g, ' ').slice(0, 70)) + '”' : ''}</div>
       ${!ok && ranked().length > 1 ? `<div class="lpick">${ranked().slice(0, 3).map((c, i) => `<button data-pk="${i}">${esc(label(c))}</button>`).join('')}</div>` : ''}`;
     $$('[data-pk]', hud).forEach((b) => (b.onclick = () => { const c = ranked()[+b.dataset.pk]; c.score += 3; drawHud(); }));
     $('#addnow', wrap).disabled = !top;
@@ -142,20 +144,22 @@ export function liveScanFlow(afterSave) {
   };
 
   const process1 = async (cv, w, once) => {
+    const t0 = performance.now();
     const text = await recognize(cv, 11);
     if (closed) return;
+    diag.ms = Math.round(performance.now() - t0); diag.n += 1; diag.last = text; diag.err = ocrError();
     feed(text, w); drawHud();
     return text;
   };
 
   const ocrLoop = async () => {
     drawHud(t('liveWarm'));
-    await warmOCR(); loadCatalog().catch(() => {});
+    try { await Promise.all([warmOCR(), loadCatalog()]); } catch (e) { diag.err = String((e && e.message) || e); }
     drawHud();
     while (!closed) {
       if (cooldownUntil > Date.now() || !video.videoWidth) { await sleep(150); continue; }
       busy = true;
-      try { const cv = grab(); if (cv) await process1(cv, 1); } catch { await sleep(300); }
+      try { const cv = grab(); if (cv) await process1(cv, 1); } catch (e) { diag.err = String((e && e.message) || e); drawHud(); await sleep(800); }
       busy = false;
       // auto-add: confident name + short grace to catch the expiry / price tag, or everything known
       const c = confident();
@@ -186,8 +190,9 @@ export function liveScanFlow(afterSave) {
     if (cooldownUntil > Date.now()) return;
     drawHud(t('liveReading'));
     const code = decodeBarcode(cv); if (code) onCode(code);
-    const text = await recognize(cv, 11);
-    feed(text, 2.5); drawHud();
+    let text = '';
+    try { text = await recognize(cv, 11); } catch (e) { diag.err = String((e && e.message) || e); drawHud(); return; }
+    diag.last = text; feed(text, 2.5); drawHud();
     if (ranked().length) await commit(); else drawHud(t('liveNone'));
   };
   $('#snap', wrap).onclick = async () => { const cv = grab(1800); if (cv) { cv.getContext('2d').filter = 'none'; await fromImage(cv); } };

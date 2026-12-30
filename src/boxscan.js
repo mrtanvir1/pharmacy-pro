@@ -102,7 +102,7 @@ function buildIndex() {
 }
 export const matchCatalog = (text, limit = 6) => matchCatalogScored(text, limit).map((x) => x[1]);
 export function matchCatalogScored(text, limit = 6) {
-  if (!idx) buildIndex();
+  if (!idx || !idx.size) buildIndex();
   const nt = norm(text), flat = nt.replace(/ /g, '');
   const words = [...new Set(nt.split(' ').filter((w) => w.length >= 3 && !/^\d+$/.test(w)))];
   const keys = [...idx.keys()];

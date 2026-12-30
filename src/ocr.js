@@ -20,11 +20,31 @@ export function getWorker() {
   idleT = setTimeout(async () => { const w = wp; wp = null; try { (await w).terminate(); } catch { /* ignore */ } }, 180000);
   return wp;
 }
-export const warmOCR = () => getWorker().catch(() => {});
+export const warmOCR = async () => { const { Capacitor } = await import('@capacitor/core'); if (Capacitor.isNativePlatform() && nativeOk !== false) return; return getWorker(); };
 
-/** read text from an image/canvas/blob. psm 11 = sparse text (good for medicine boxes) */
+let nativeOk = null, nativeErr = '';
+export const ocrEngine = () => (nativeOk ? 'ML Kit' : 'Tesseract');
+export const ocrError = () => nativeErr;
+async function nativeRead(img) {
+  const { Capacitor, registerPlugin } = await import('@capacitor/core');
+  if (!Capacitor.isNativePlatform() || nativeOk === false) return null;
+  let cv = img;
+  if (!(img instanceof HTMLCanvasElement)) {
+    const bmp = await createImageBitmap(img);
+    cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height; cv.getContext('2d').drawImage(bmp, 0, 0);
+  }
+  try {
+    const r = await registerPlugin('TextScanner').recognize({ image: cv.toDataURL('image/jpeg', 0.85).split(',')[1] });
+    nativeOk = true; nativeErr = '';
+    return r.text || '';
+  } catch (e) { nativeOk = false; nativeErr = String((e && e.message) || e); return null; }
+}
+
+/** read text from an image/canvas/blob. Android app: Google ML Kit (fast, offline); otherwise Tesseract. */
 export async function recognize(img, psm = 3) {
-  const w = await getWorker();
+  const fast = await nativeRead(img);
+  if (fast !== null) return fast;
+  const w = await Promise.race([getWorker(), new Promise((_, j) => setTimeout(() => j(new Error('OCR engine did not start')), 30000))]);
   await w.setParameters({ tessedit_pageseg_mode: String(psm) });
   const { data } = await w.recognize(img);
   return data.text || '';
