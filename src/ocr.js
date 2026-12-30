@@ -1,25 +1,38 @@
-// Free, on-device prescription reading with Tesseract.js (English medicine names).
+// Free, on-device text reading with Tesseract.js (English medicine names, prescriptions, boxes).
 // Engine and English data are bundled in public/ocr, so no download is needed.
 
-export async function readPrescription(file, onProgress) {
-  const { createWorker } = await import('tesseract.js');
-  // OCR engine + English data ship inside the app (public/ocr) so it works offline.
-  const base = new URL('ocr/', document.baseURI).href;
-  const worker = await createWorker('eng', 1, {
-    workerPath: base + 'worker.min.js',
-    corePath: base + 'core',
-    langPath: base + 'lang',
-    gzip: true,
-    logger: (m) => {
-      if (m.status && onProgress) onProgress(m.status, m.progress || 0);
-    },
-  });
-  try {
-    const { data } = await worker.recognize(file);
-    return data.text || '';
-  } finally {
-    await worker.terminate();
+let wp = null, progressCb = null, idleT = null;
+/** one shared OCR worker (engine + English data load once, then every read is fast) */
+export function getWorker() {
+  if (!wp) {
+    wp = (async () => {
+      const { createWorker } = await import('tesseract.js');
+      // OCR engine + English data ship inside the app (public/ocr) so it works offline.
+      const base = new URL('ocr/', document.baseURI).href;
+      return createWorker('eng', 1, {
+        workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', gzip: true,
+        logger: (m) => { if (m.status && progressCb) progressCb(m.status, m.progress || 0); },
+      });
+    })();
+    wp.catch(() => { wp = null; });
   }
+  clearTimeout(idleT);
+  idleT = setTimeout(async () => { const w = wp; wp = null; try { (await w).terminate(); } catch { /* ignore */ } }, 180000);
+  return wp;
+}
+export const warmOCR = () => getWorker().catch(() => {});
+
+/** read text from an image/canvas/blob. psm 11 = sparse text (good for medicine boxes) */
+export async function recognize(img, psm = 3) {
+  const w = await getWorker();
+  await w.setParameters({ tessedit_pageseg_mode: String(psm) });
+  const { data } = await w.recognize(img);
+  return data.text || '';
+}
+
+export async function readPrescription(file, onProgress) {
+  progressCb = onProgress || null;
+  try { return await recognize(file, 3); } finally { progressCb = null; }
 }
 
 // ---- fuzzy matching of OCR text against the pharmacy's own medicine list ----

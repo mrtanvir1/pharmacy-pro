@@ -70,7 +70,7 @@ export function dashboard(root) {
     ${on('quick') && P.blocks.indexOf('quick') !== 0 ? BLOCK.quick() : ''}`;
   root.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => navigate(b.dataset.go)));
   const ad = $('[data-add]', root); if (ad) ad.onclick = () => addMedicineFlow();
-  const bxb = $('[data-box]', root); if (bxb) bxb.onclick = () => import('./boxscan.js').then((m) => m.boxScanFlow());
+  const bxb = $('[data-box]', root); if (bxb) bxb.onclick = () => import('./livescan.js').then((m) => m.liveScanFlow());
   const sc = $('[data-scan]', root); if (sc) sc.onclick = () => scanToStock();
 }
 
@@ -172,7 +172,7 @@ export function addMedicineFlow(afterSave, barcode) {
     let timer;
     $('#cq', el).oninput = () => { clearTimeout(timer); timer = setTimeout(draw, 120); };
     $('#cq', el).focus();
-    $('#boxs', el).onclick = () => { close(); import('./boxscan.js').then((m) => m.boxScanFlow(afterSave)); };
+    $('#boxs', el).onclick = () => { close(); import('./livescan.js').then((m) => m.liveScanFlow(afterSave)); };
     $('#man', el).onclick = () => { close(); productForm(barcode ? { barcode } : {}, afterSave); };
     loadCatalog().then(draw).catch(() => (list.innerHTML = `<div class="empty">${t('needInternet')}</div>`));
   });
@@ -223,7 +223,7 @@ export function stockPage(root) {
     <div class="chips" style="margin-top:10px">${[['all', 'filterAll'], ['low', 'filterLow'], ['out', 'filterOut'], ['exp', 'filterExp']].map(([k, l]) => `<button class="chip ${f === k ? 'on' : ''}" data-f="${k}">${t(l)}</button>`).join('')}</div></div>
     <div class="card" id="plist"></div>`;
   $('#q', root).oninput = (e) => { q = e.target.value.toLowerCase().trim(); draw(); };
-  if (isOwner()) { $('#ad', root).onclick = () => addMedicineFlow(draw); $('#sc', root).onclick = () => scanToStock(draw); $('#bxs', root).onclick = () => import('./boxscan.js').then((m) => m.boxScanFlow(draw)); } else { $('#ad', root).remove(); $('#sc', root).remove(); $('#bxs', root).remove(); }
+  if (isOwner()) { $('#ad', root).onclick = () => addMedicineFlow(draw); $('#sc', root).onclick = () => scanToStock(draw); $('#bxs', root).onclick = () => import('./livescan.js').then((m) => m.liveScanFlow(draw)); } else { $('#ad', root).remove(); $('#sc', root).remove(); $('#bxs', root).remove(); }
   $$('.chip', root).forEach((c) => (c.onclick = () => { f = c.dataset.f; $$('.chip', root).forEach((x) => x.classList.toggle('on', x === c)); draw(); }));
   draw();
 }

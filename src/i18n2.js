@@ -1,7 +1,9 @@
 // Extra Bangla / English texts for expiry, purchases, returns, cash closing, staff, catalog import.
 export const X = {
   bn: {
-    start: 'নতুন ফার্মেসি শুরু', animations: 'অ্যানিমেশন ইফেক্ট', boxFromAdd: 'বক্সের ছবি তুলে যোগ করুন',
+    start: 'নতুন ফার্মেসি শুরু',
+    snapNow: 'ছবি তুলুন', addNow: 'এখনই যোগ', autoAdd: 'অটো যোগ', liveShow: 'বক্স/পাতা ক্যামেরার সামনে ধরুন', liveWarm: 'স্ক্যানার চালু হচ্ছে…', liveNext: 'পরের বক্স দেখান', liveNoPrice: 'দাম নেই — পরে দিন', liveReading: 'পড়া হচ্ছে…', liveNone: 'কিছু চেনা গেল না — কাছ থেকে, আলো ফেলে আবার চেষ্টা করুন',
+ animations: 'অ্যানিমেশন ইফেক্ট', boxFromAdd: 'বক্সের ছবি তুলে যোগ করুন',
     boxScan: 'বক্স স্ক্যান', boxScanHelp: 'ওষুধের বক্সের ছবি তুলুন (সামনে, পেছনে বা পাশের — যেখানে নাম, মেয়াদ, দাম, বারকোড আছে)। একাধিক ছবি যোগ করা যায়। নাম/মেয়াদ/MRP/বারকোড নিজে থেকে পড়া হবে, আপনি শুধু মিলিয়ে নেবেন।', takePhoto: 'ছবি তুলুন', fromGallery: 'গ্যালারি', readResult: 'ফলাফল দেখুন', boxReadingCode: 'বারকোড পড়া হচ্ছে…', boxReadingText: 'লেখা পড়া হচ্ছে', boxPhotos: 'ছবি', boxMore: 'আরও ছবি যোগ করতে পারেন বা ফলাফল দেখুন', boxResult: 'বক্স থেকে পাওয়া তথ্য', boxCheck: 'ছবি থেকে পড়া তথ্য ১০০% নিখুঁত নাও হতে পারে — সেভ করার আগে মিলিয়ে নিন।', boxPick: 'ওষুধ বাছুন', boxNoName: 'নাম মেলেনি — পরের ধাপে নিজে লিখুন', boxMrpIs: 'MRP কিসের দাম', boxPriceWord: 'পুরো বক্স/প্যাক', pcPriceWord: 'প্রতি পিস', boxRawText: 'পড়া লেখা দেখুন', boxContinue: 'এগিয়ে যান', inStock: 'স্টকে আছে',
 
     logo: 'দোকানের লোগো', logoHelp: 'ইনভয়েস/রসিদের উপরে বসবে। ছোট স্কয়ার বা আড়াআড়ি ছবি ভালো।', logoPick: 'লোগো বাছুন', logoRemove: 'মুছুন',
@@ -35,7 +37,9 @@ export const X = {
     remindAll: 'বাকির রিমাইন্ডার পাঠান', remindAllHelp: 'যাদের বাকি আছে ও ফোন নম্বর আছে তাদের তালিকা। প্রতিটির পাশের বাটনে চাপলে মেসেজ লেখা অবস্থায় SMS/WhatsApp খুলবে, আপনি শুধু পাঠান চাপবেন।', minDue: 'ন্যূনতম বাকি', sentMark: 'পাঠানো হয়েছে', noDueWithPhone: 'ফোন নম্বরসহ বাকি-ওয়ালা কেউ নেই',
   },
   en: {
-    start: 'Start a pharmacy', animations: 'Animation effects', boxFromAdd: 'Add from a box photo',
+    start: 'Start a pharmacy',
+    snapNow: 'Snap', addNow: 'Add now', autoAdd: 'Auto-add', liveShow: 'Hold a box / strip in front of the camera', liveWarm: 'Starting scanner…', liveNext: 'Show the next box', liveNoPrice: 'no price — set later', liveReading: 'Reading…', liveNone: 'Nothing recognised — move closer, add light and retry',
+ animations: 'Animation effects', boxFromAdd: 'Add from a box photo',
     boxScan: 'Box scan', boxScanHelp: 'Take a photo of the medicine box (front, back or side — wherever the name, expiry, price and barcode are). You can add several photos. Name/expiry/MRP/barcode are read automatically; you just confirm.', takePhoto: 'Take photo', fromGallery: 'Gallery', readResult: 'See result', boxReadingCode: 'Reading barcode…', boxReadingText: 'Reading text', boxPhotos: 'Photos', boxMore: 'add more photos or see the result', boxResult: 'Details read from the box', boxCheck: 'Reading from photos may not be 100% exact — please check before saving.', boxPick: 'Pick the medicine', boxNoName: 'No name matched — type it in the next step', boxMrpIs: 'MRP is for', boxPriceWord: 'Whole box/pack', pcPriceWord: 'One piece', boxRawText: 'Show text read', boxContinue: 'Continue', inStock: 'In stock',
 
     logo: 'Shop logo', logoHelp: 'Printed at the top of invoices/receipts. A small square or wide image works best.', logoPick: 'Choose logo', logoRemove: 'Remove',

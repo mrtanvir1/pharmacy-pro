@@ -204,3 +204,22 @@ pre.txt { white-space: pre-wrap; background: var(--bg); border-radius: 12px; pad
 @media (min-width: 700px) { .urow { grid-template-columns: 1.4fr 1fr auto; align-items: center; } }
 
 @media print { .bottom, .side, .top, #toast { display: none !important; } }
+
+/* ---------- live scanner ---------- */
+.lscan { position: fixed; inset: 0; z-index: 150; background: #000; display: flex; flex-direction: column; }
+.lvid { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.lvid video { width: 100%; height: 100%; object-fit: cover; }
+.lframe { position: absolute; inset: 14% 7% 38% 7%; border: 3px solid rgba(255, 255, 255, 0.9); border-radius: 18px; box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.28); pointer-events: none; }
+.lframe i { position: absolute; left: 8px; right: 8px; top: 50%; height: 3px; background: #22d3ee; box-shadow: 0 0 12px #22d3ee; animation: scan 1.8s ease-in-out infinite alternate; }
+.lhud { position: absolute; left: 10px; right: 10px; bottom: 10px; background: rgba(15, 12, 40, 0.78); backdrop-filter: blur(10px); color: #fff; border-radius: 18px; padding: 12px 14px; }
+.lhud .lname { font-size: 19px; font-weight: 800; line-height: 1.2; } .lhud .lname.ok { color: #6ee7b7; } .lhud .lname small { font-size: 11px; background: #059669; padding: 2px 7px; border-radius: 99px; margin-left: 4px; }
+.lhud .lgen { opacity: 0.85; font-size: 13.5px; min-height: 18px; }
+.lchips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.lchip { background: rgba(255, 255, 255, 0.14); border-radius: 99px; padding: 4px 10px; font-size: 13px; font-weight: 700; opacity: 0.7; transition: all 0.3s; }
+.lchip.on { background: #059669; opacity: 1; transform: scale(1.04); }
+.lpick { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; } .lpick button { border: 1px solid rgba(255, 255, 255, 0.4); background: none; color: #fff; border-radius: 10px; padding: 5px 9px; font-size: 12.5px; }
+.lmsg { font-size: 17px; font-weight: 800; text-align: center; padding: 6px 0; } .lmsg small { font-weight: 600; opacity: 0.85; }
+.lbar { background: #0f0d1f; color: #fff; padding: 8px 12px calc(10px + env(safe-area-inset-bottom)); }
+.lprog { height: 5px; background: rgba(255, 255, 255, 0.15); border-radius: 9px; overflow: hidden; margin-bottom: 8px; } .lprog i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #22d3ee, #34d399); transition: width 0.25s; }
+.lauto { display: flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 700; margin-left: auto; }
+.llist { margin-top: 8px; max-height: 20vh; overflow: auto; } .litem { display: flex; align-items: center; gap: 6px; padding: 5px 0; border-top: 1px solid rgba(255, 255, 255, 0.1); font-size: 13.5px; } .litem .mut { color: #a5b4fc; }
