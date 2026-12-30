@@ -52,6 +52,7 @@ export function dashboard(root) {
         <button data-go="pos"><span class="e">🛒</span>${t('newSale')}</button>
         <button data-add><span class="e">➕</span>${t('addMedicine')}</button>
         <button data-scan><span class="e">📷</span>${t('scan')}</button>
+        <button data-box><span class="e">📦</span>${t('boxScan')}</button>
         <button data-go="rx"><span class="e">📝</span>${t('scanRx')}</button>
       </div></div>`,
     low: () => `<div class="card"><h3>⚠️ ${t('lowStock')} <span class="badge b-warn">${low}</span></h3>${listProducts(lowL.slice(0, 6))}</div>`,
@@ -69,6 +70,7 @@ export function dashboard(root) {
     ${on('quick') && P.blocks.indexOf('quick') !== 0 ? BLOCK.quick() : ''}`;
   root.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => navigate(b.dataset.go)));
   const ad = $('[data-add]', root); if (ad) ad.onclick = () => addMedicineFlow();
+  const bxb = $('[data-box]', root); if (bxb) bxb.onclick = () => import('./boxscan.js').then((m) => m.boxScanFlow());
   const sc = $('[data-scan]', root); if (sc) sc.onclick = () => scanToStock();
 }
 
@@ -80,7 +82,7 @@ function listProducts(list, showExp) {
 /* =============== PRODUCT FORM =============== */
 export function productForm(p = {}, afterSave) {
   const pbx = Number(p.perBox) || 1, st0 = Number(p.stock) || 0;
-  const stBoxes = pbx > 1 ? Math.floor(st0 / pbx) : 0, stLoose = pbx > 1 ? st0 % pbx : st0;
+  const stBoxes = p._boxes != null ? p._boxes : pbx > 1 ? Math.floor(st0 / pbx) : 0, stLoose = pbx > 1 ? st0 % pbx : st0;
   const sel = (arr, v, tr) => arr.map((x) => `<option value="${x}" ${v === x ? 'selected' : ''}>${tr(x)}</option>`).join('');
   modal(
     `<h2>${p.id ? t('editMedicine') : t('newMedicine')}</h2>
@@ -103,7 +105,7 @@ export function productForm(p = {}, afterSave) {
       <div class="full mut" id="f-sum" style="font-size:13px"></div>
       <div><label class="f">${t('minStock')}</label><input class="inp" id="f-min" type="number" value="${p.min ?? ''}" placeholder="${S.ui.lowDefault}"></div>
       <div><label class="f">${t('expiry')}</label><input class="inp" id="f-exp" type="date" value="${esc(p.expiry || '')}"></div>
-      <div><label class="f">${t('batchNo')}</label><input class="inp" id="f-batch" placeholder="${t('optional')}"></div>
+      <div><label class="f">${t('batchNo')}</label><input class="inp" id="f-batch" value="${esc(p.batchNo || '')}" placeholder="${t('optional')}"></div>
       <div><label class="f">${t('supplier')}</label><select class="inp" id="f-sup"><option value="">—</option>${S.suppliers.map((s) => `<option value="${s.id}" ${s.id === p.supplierId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div>
     </div>
     <div class="row" style="margin-top:14px">
@@ -129,7 +131,7 @@ export function productForm(p = {}, afterSave) {
         const retail = num($('#f-retail', el).value);
         if (!name || !retail) return toast(t('fillAll'), true);
         const row = {
-          ...p, refPrice: undefined, packSize: undefined, name, barcode: $('#f-barcode', el).value.trim(), generic: $('#f-generic', el).value.trim(), company: $('#f-company', el).value.trim(),
+          ...p, refPrice: undefined, packSize: undefined, batchNo: undefined, _boxes: undefined, name, barcode: $('#f-barcode', el).value.trim(), generic: $('#f-generic', el).value.trim(), company: $('#f-company', el).value.trim(),
           category: $('#f-cat', el).value, unit: $('#f-unit', el).value, buy: num($('#f-buy', el).value), retail,
           wholesale: num($('#f-whole', el).value) || retail, perBox: Math.max(1, num($('#f-perbox', el).value) || 1), stock: num($('#f-boxes', el).value) * Math.max(1, num($('#f-perbox', el).value) || 1) + num($('#f-loose', el).value), min: $('#f-min', el).value === '' ? '' : num($('#f-min', el).value), expiry: $('#f-exp', el).value,
         };
@@ -215,11 +217,11 @@ export function stockPage(root) {
     $$('#plist .li', root).forEach((r) => (r.onclick = () => { const p = S.products.find((x) => x.id == r.dataset.id); if (isOwner()) productForm(p, draw); else showSubstitutes(p, () => {}); }));
   };
   root.innerHTML = `<div class="card">
-    <div class="row"><input class="inp grow" id="q" placeholder="${t('search')}"><button class="btn" id="sc">📷</button><button class="btn primary" id="ad">📚 ${t('add')}</button></div>
+    <div class="row"><input class="inp grow" id="q" placeholder="${t('search')}"><button class="btn" id="sc">📷</button><button class="btn" id="bxs">📦</button><button class="btn primary" id="ad">📚 ${t('add')}</button></div>
     <div class="chips" style="margin-top:10px">${[['all', 'filterAll'], ['low', 'filterLow'], ['out', 'filterOut'], ['exp', 'filterExp']].map(([k, l]) => `<button class="chip ${f === k ? 'on' : ''}" data-f="${k}">${t(l)}</button>`).join('')}</div></div>
     <div class="card" id="plist"></div>`;
   $('#q', root).oninput = (e) => { q = e.target.value.toLowerCase().trim(); draw(); };
-  if (isOwner()) { $('#ad', root).onclick = () => addMedicineFlow(draw); $('#sc', root).onclick = () => scanToStock(draw); } else { $('#ad', root).remove(); $('#sc', root).remove(); }
+  if (isOwner()) { $('#ad', root).onclick = () => addMedicineFlow(draw); $('#sc', root).onclick = () => scanToStock(draw); $('#bxs', root).onclick = () => import('./boxscan.js').then((m) => m.boxScanFlow(draw)); } else { $('#ad', root).remove(); $('#sc', root).remove(); $('#bxs', root).remove(); }
   $$('.chip', root).forEach((c) => (c.onclick = () => { f = c.dataset.f; $$('.chip', root).forEach((x) => x.classList.toggle('on', x === c)); draw(); }));
   draw();
 }

@@ -2,6 +2,8 @@
 export const X = {
   bn: {
     start: 'নতুন ফার্মেসি শুরু',
+    boxScan: 'বক্স স্ক্যান', boxScanHelp: 'ওষুধের বক্সের ছবি তুলুন (সামনে, পেছনে বা পাশের — যেখানে নাম, মেয়াদ, দাম, বারকোড আছে)। একাধিক ছবি যোগ করা যায়। নাম/মেয়াদ/MRP/বারকোড নিজে থেকে পড়া হবে, আপনি শুধু মিলিয়ে নেবেন।', takePhoto: 'ছবি তুলুন', fromGallery: 'গ্যালারি', readResult: 'ফলাফল দেখুন', boxReadingCode: 'বারকোড পড়া হচ্ছে…', boxReadingText: 'লেখা পড়া হচ্ছে', boxPhotos: 'ছবি', boxMore: 'আরও ছবি যোগ করতে পারেন বা ফলাফল দেখুন', boxResult: 'বক্স থেকে পাওয়া তথ্য', boxCheck: 'ছবি থেকে পড়া তথ্য ১০০% নিখুঁত নাও হতে পারে — সেভ করার আগে মিলিয়ে নিন।', boxPick: 'ওষুধ বাছুন', boxNoName: 'নাম মেলেনি — পরের ধাপে নিজে লিখুন', boxMrpIs: 'MRP কিসের দাম', boxPriceWord: 'পুরো বক্স/প্যাক', pcPriceWord: 'প্রতি পিস', boxRawText: 'পড়া লেখা দেখুন', boxContinue: 'এগিয়ে যান', inStock: 'স্টকে আছে',
+
     logo: 'দোকানের লোগো', logoHelp: 'ইনভয়েস/রসিদের উপরে বসবে। ছোট স্কয়ার বা আড়াআড়ি ছবি ভালো।', logoPick: 'লোগো বাছুন', logoRemove: 'মুছুন',
     loyalty: 'ডিসকাউন্ট ও পয়েন্ট', loyOn: 'গ্রাহক পয়েন্ট চালু', loyEarn: 'প্রতি কত টাকা কেনায় ১ পয়েন্ট', loyVal: '১ পয়েন্টের মূল্য (টাকা)', points: 'পয়েন্ট', pointsBal: 'মোট', usePoints: 'পয়েন্ট ভাঙান', pctDisc: 'ডিসকাউন্ট %', custDisc: 'নিয়মিত ডিসকাউন্ট %', availPoints: 'আছে',
     labels: 'বারকোড লেবেল', labelHelp: 'ওষুধ বাছুন, কপি সংখ্যা দিন, লেবেল প্রিন্ট করুন (ফোন প্রিন্টার/PDF)।', labelSize: 'লেবেল সাইজ', labelSheet: 'A4 শিট (৩×১০)', labelT50: 'থার্মাল ৫০×৩০ মিমি', labelT38: 'থার্মাল ৩৮×২৫ মিমি', genCodes: 'বারকোড নেই এমনগুলোর কোড বানান', genDone: 'কোড বানানো হয়েছে', printLabels: 'লেবেল প্রিন্ট', copies: 'কপি', noCode: 'কোড নেই', selAll: 'সব বাছুন', showPrice: 'দাম দেখান',
@@ -34,6 +36,8 @@ export const X = {
   },
   en: {
     start: 'Start a pharmacy',
+    boxScan: 'Box scan', boxScanHelp: 'Take a photo of the medicine box (front, back or side — wherever the name, expiry, price and barcode are). You can add several photos. Name/expiry/MRP/barcode are read automatically; you just confirm.', takePhoto: 'Take photo', fromGallery: 'Gallery', readResult: 'See result', boxReadingCode: 'Reading barcode…', boxReadingText: 'Reading text', boxPhotos: 'Photos', boxMore: 'add more photos or see the result', boxResult: 'Details read from the box', boxCheck: 'Reading from photos may not be 100% exact — please check before saving.', boxPick: 'Pick the medicine', boxNoName: 'No name matched — type it in the next step', boxMrpIs: 'MRP is for', boxPriceWord: 'Whole box/pack', pcPriceWord: 'One piece', boxRawText: 'Show text read', boxContinue: 'Continue', inStock: 'In stock',
+
     logo: 'Shop logo', logoHelp: 'Printed at the top of invoices/receipts. A small square or wide image works best.', logoPick: 'Choose logo', logoRemove: 'Remove',
     loyalty: 'Discount & points', loyOn: 'Customer points enabled', loyEarn: 'Spend per 1 point', loyVal: 'Value of 1 point', points: 'Points', pointsBal: 'Total', usePoints: 'Redeem points', pctDisc: 'Discount %', custDisc: 'Regular discount %', availPoints: 'available',
     labels: 'Barcode labels', labelHelp: 'Pick medicines, set copies, print labels (phone printer / PDF).', labelSize: 'Label size', labelSheet: 'A4 sheet (3×10)', labelT50: 'Thermal 50×30 mm', labelT38: 'Thermal 38×25 mm', genCodes: 'Generate codes for items without barcode', genDone: 'Codes generated', printLabels: 'Print labels', copies: 'Copies', noCode: 'No code', selAll: 'Select all', showPrice: 'Show price',

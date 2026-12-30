@@ -1,9 +1,15 @@
 // Free, on-device prescription reading with Tesseract.js (English medicine names).
-// The English language data is downloaded once, then cached by the browser / app.
+// Engine and English data are bundled in public/ocr, so no download is needed.
 
 export async function readPrescription(file, onProgress) {
   const { createWorker } = await import('tesseract.js');
+  // OCR engine + English data ship inside the app (public/ocr) so it works offline.
+  const base = new URL('ocr/', document.baseURI).href;
   const worker = await createWorker('eng', 1, {
+    workerPath: base + 'worker.min.js',
+    corePath: base + 'core',
+    langPath: base + 'lang',
+    gzip: true,
     logger: (m) => {
       if (m.status && onProgress) onProgress(m.status, m.progress || 0);
     },
