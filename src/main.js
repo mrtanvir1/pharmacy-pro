@@ -115,8 +115,8 @@ async function start() {
   $('#boot')?.remove();
   if (state === 'open' || state === 'ok') {
     if (!S.shop.shopName && !S.products.length && state === 'open') cur = 'dash';
-    if (needLock()) lockScreen($('#root'), () => { autoBackup(); shell(); });
-    else { autoBackup(); shell(); }
+    if (needLock()) lockScreen($('#root'), () => { autoBackup(); import('./priceupdate.js').then((m) => setTimeout(m.autoPriceCheck, 4000)); shell(); });
+    else { autoBackup(); import('./priceupdate.js').then((m) => setTimeout(m.autoPriceCheck, 4000)); shell(); }
   } else gate(state, lic);
 }
 

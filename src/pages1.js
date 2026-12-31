@@ -59,6 +59,7 @@ export function dashboard(root) {
         <button data-add><span class="e">➕</span>${t('addMedicine')}</button>
         <button data-scan><span class="e">📷</span>${t('scan')}</button>
         <button data-box><span class="e">📦</span>${t('boxScan')}</button>
+        <button data-voice><span class="e">🎤</span>${tx2('মুখে বলুন', 'Voice add')}</button>
         <button data-go="rx"><span class="e">📝</span>${t('scanRx')}</button>
       </div></div>`,
     low: () => `<div class="card"><h3>⚠️ ${t('lowStock')} <span class="badge b-warn">${low}</span></h3>${listProducts(lowL.slice(0, 6))}</div>`,
@@ -76,6 +77,7 @@ export function dashboard(root) {
     ${on('quick') && P.blocks.indexOf('quick') !== 0 ? BLOCK.quick() : ''}`;
   root.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => navigate(b.dataset.go)));
   const ad = $('[data-add]', root); if (ad) ad.onclick = () => addMedicineFlow();
+  const vcb = $('[data-voice]', root); if (vcb) vcb.onclick = () => import('./voice.js').then((m) => m.voiceFlow());
   const bxb = $('[data-box]', root); if (bxb) bxb.onclick = () => import('./livescan.js').then((m) => m.liveScanFlow());
   const sc = $('[data-scan]', root); if (sc) sc.onclick = () => scanToStock();
 }
@@ -159,11 +161,13 @@ export function productForm(p = {}, afterSave) {
 }
 
 /** Search the built-in Bangladesh catalog; tap to add, or add manually. */
+const tx2 = (b, e) => (S.ui.lang !== 'en' ? b : e);
 export function addMedicineFlow(afterSave, barcode) {
   modal(`<h2>📚 ${t('fromCatalog')}</h2><div class="mut" style="font-size:13px;margin-bottom:6px">${t('catalogHint')}</div>
     <input class="inp" id="cq" placeholder="${t('catalogSearch')}" autocomplete="off" autocapitalize="off">
     <div id="cl" style="margin-top:8px;max-height:52vh;overflow:auto"><div class="empty">${t('catalogLoading')}</div></div>
     <button class="btn primary block" id="boxs" style="margin-top:10px">📦 ${t('boxFromAdd')}</button>
+    <button class="btn block" id="vcx" style="margin-top:8px">🎤 ${tx2('মুখে বলে যোগ', 'Add by voice')}</button>
     <button class="btn block" id="man" style="margin-top:8px">✍️ ${t('addManual')}</button>`, ({ el, close }) => {
     const list = $('#cl', el);
     const draw = () => {
@@ -179,6 +183,7 @@ export function addMedicineFlow(afterSave, barcode) {
     $('#cq', el).oninput = () => { clearTimeout(timer); timer = setTimeout(draw, 120); };
     $('#cq', el).focus();
     $('#boxs', el).onclick = () => { close(); import('./livescan.js').then((m) => m.liveScanFlow(afterSave)); };
+    $('#vcx', el).onclick = () => { close(); import('./voice.js').then((m) => m.voiceFlow(afterSave)); };
     $('#man', el).onclick = () => { close(); productForm(barcode ? { barcode } : {}, afterSave); };
     loadCatalog().then(draw).catch(() => (list.innerHTML = `<div class="empty">${t('needInternet')}</div>`));
   });
@@ -228,11 +233,11 @@ export function stockPage(root) {
     $$('#plist .li', root).forEach((r) => (r.onclick = () => { const p = S.products.find((x) => x.id == r.dataset.id); if (isOwner()) productForm(p, draw); else showSubstitutes(p, () => {}); }));
   };
   root.innerHTML = `<div class="card">
-    <div class="row"><input class="inp grow" id="q" placeholder="${t('search')}"><button class="btn" id="sc">📷</button><button class="btn" id="bxs">📦</button><button class="btn primary" id="ad">📚 ${t('add')}</button></div>
+    <div class="row"><input class="inp grow" id="q" placeholder="${t('search')}"><button class="btn" id="sc">📷</button><button class="btn" id="bxs">📦</button><button class="btn" id="vc">🎤</button><button class="btn" id="pr" title="price update">💲</button><button class="btn primary" id="ad">📚 ${t('add')}</button></div>
     <div class="chips" style="margin-top:10px">${[['all', 'filterAll'], ['low', 'filterLow'], ['out', 'filterOut'], ['exp', 'filterExp']].map(([k, l]) => `<button class="chip ${f === k ? 'on' : ''}" data-f="${k}">${t(l)}</button>`).join('')}</div></div>
     <div class="card" id="plist"></div>`;
   $('#q', root).oninput = (e) => { q = e.target.value.toLowerCase().trim(); draw(); };
-  if (isOwner()) { $('#ad', root).onclick = () => addMedicineFlow(draw); $('#sc', root).onclick = () => scanToStock(draw); $('#bxs', root).onclick = () => import('./livescan.js').then((m) => m.liveScanFlow(draw)); } else { $('#ad', root).remove(); $('#sc', root).remove(); $('#bxs', root).remove(); }
+  if (isOwner()) { $('#ad', root).onclick = () => addMedicineFlow(draw); $('#sc', root).onclick = () => scanToStock(draw); $('#bxs', root).onclick = () => import('./livescan.js').then((m) => m.liveScanFlow(draw)); $('#vc', root).onclick = () => import('./voice.js').then((m) => m.voiceFlow(draw)); $('#pr', root).onclick = () => import('./priceupdate.js').then((m) => m.priceUpdateFlow(draw)); } else { $('#vc', root).remove(); $('#pr', root).remove(); $('#ad', root).remove(); $('#sc', root).remove(); $('#bxs', root).remove(); }
   $$('.chip', root).forEach((c) => (c.onclick = () => { f = c.dataset.f; $$('.chip', root).forEach((x) => x.classList.toggle('on', x === c)); draw(); }));
   draw();
 }
