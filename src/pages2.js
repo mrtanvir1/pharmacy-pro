@@ -159,22 +159,14 @@ export function settingsPage(root, rerender) {
         <button class="btn green block" id="bttest" style="margin-top:10px" ${sh.btAddress ? '' : 'disabled'}>🖨 ${t('btTest')}</button>`
         : `<div class="mut">${t('btOnlyApp')}</div>`}</div>
     <div class="card"><h3>🎨 ${t('appearance')}</h3>
+      <button class="btn primary block" onclick="window.__go('theme')" style="margin-bottom:6px">🎨 ${t('theme')} →</button>
       <label class="f">${t('language')}</label><div class="seg"><button data-l="bn" class="${ui.lang === 'bn' ? 'on' : ''}">বাংলা</button><button data-l="en" class="${ui.lang === 'en' ? 'on' : ''}">English</button></div>
-      <label class="f">${t('theme')}</label><div class="themes">${Object.entries(THEMES).map(([k, [a, b]]) => `<div class="theme-dot ${ui.theme === k ? 'on' : ''}" data-th="${k}" style="background:linear-gradient(135deg,${a},${b})"></div>`).join('')}</div>
-      <label class="f">${t('myColors')}</label><div class="row" style="align-items:center"><span class="mut">${t('colorA')}</span><input type="color" id="cA" value="${ui.cA || '#7c3aed'}" style="width:48px;height:36px;border:0;background:none"><span class="mut">${t('colorB')}</span><input type="color" id="cB" value="${ui.cB || '#06b6d4'}" style="width:48px;height:36px;border:0;background:none"><button class="btn sm ${ui.theme === 'custom' ? 'primary' : ''}" id="cUse">✓</button></div>
-      <label class="f">${t('textSize')}</label><div class="seg">${[90, 100, 110, 125].map((z) => `<button data-z="${z}" class="${(ui.zoom || 100) === z ? 'on' : ''}">${z}%</button>`).join('')}</div>
-      <div class="row sp" style="margin-top:12px"><span>✨ ${t('animations')}</span><input type="checkbox" id="fxo" ${ui.fx !== false ? 'checked' : ''} style="width:22px;height:22px"></div>
-      <div class="row sp" style="margin-top:12px"><span>${t('dark')}</span><input type="checkbox" id="dk" ${ui.dark ? 'checked' : ''} style="width:22px;height:22px"></div>
       <div class="row sp" style="margin-top:8px"><span>${t('showProfit')}</span><input type="checkbox" id="sp" ${ui.showProfit ? 'checked' : ''} style="width:22px;height:22px"></div>
       <label class="f">${t('lowDefault')}</label><input class="inp" id="ld" type="number" value="${ui.lowDefault}"></div>
-    <div class="card"><h3>🖼️ ${t('logo')}</h3><div class="mut" style="font-size:13px">${t('logoHelp')}</div>
-      <div class="row" style="margin-top:8px;align-items:center">${sh.logo ? `<img src="${sh.logo}" style="height:52px;max-width:140px;object-fit:contain;border:1px solid var(--line,#ddd);border-radius:8px;padding:3px;background:#fff">` : ''}<button class="btn grow" id="lgp">${t('logoPick')}</button>${sh.logo ? `<button class="btn danger" id="lgx">${t('logoRemove')}</button>` : ''}</div><input type="file" id="lgf" accept="image/*" class="hide"></div>
     <div class="card"><h3>⭐ ${t('loyalty')}</h3>
       <div class="row sp"><span>${t('loyOn')}</span><input type="checkbox" id="lyo" ${sh.loyOn ? 'checked' : ''} style="width:22px;height:22px"></div>
       <div class="form2"><div><label class="f">${t('loyEarn')}</label><input class="inp" id="lye" type="number" value="${sh.loyEarn || 100}" inputmode="numeric"></div>
       <div><label class="f">${t('loyVal')}</label><input class="inp" id="lyv" type="number" step="any" value="${sh.loyVal || 1}" inputmode="decimal"></div></div></div>
-    <div class="card"><h3>🧩 ${t('dashCustom')}</h3><div class="mut" style="font-size:13px">${t('dashHelp')}</div><div id="dsh" style="margin-top:6px"></div>
-      <button class="btn block" id="dsr" style="margin-top:8px">${t('resetDash')}</button></div>
     <div class="card" id="staffbox"></div>
     <div class="card" id="catbox"></div>
     <div class="card"><h3>💾 ${t('data')}</h3><div class="row sp" style="margin-bottom:10px"><span>${t('autoBackup')}</span><input type="checkbox" id="ab" ${ui.autoBackup !== false ? 'checked' : ''} style="width:22px;height:22px"></div><div class="row"><button class="btn grow" id="bk">⬇ ${t('backupDo')}</button><button class="btn grow" id="rs">⬆ ${t('restore')}</button></div>
@@ -201,32 +193,11 @@ export function settingsPage(root, rerender) {
   }
   $$('[data-p]', root).forEach((b) => (b.onclick = async () => { S.shop.paper = b.dataset.p; await saveShop(); $$('[data-p]', root).forEach((x) => x.classList.toggle('on', x === b)); }));
   $$('[data-l]', root).forEach((b) => (b.onclick = async () => { S.ui.lang = b.dataset.l; await saveUI(); rerender(); }));
-  $$('[data-th]', root).forEach((b) => (b.onclick = async () => { S.ui.theme = b.dataset.th; await saveUI(); rerender(); }));
-  $('#dk', root).onchange = async (e) => { S.ui.dark = e.target.checked; await saveUI(); };
   $('#sp', root).onchange = async (e) => { S.ui.showProfit = e.target.checked; await saveUI(); };
   $('#ld', root).onchange = async (e) => { S.ui.lowDefault = num(e.target.value) || 10; await saveUI(); };
-  $('#fxo', root).onchange = async (e) => { S.ui.fx = e.target.checked; await saveUI(); };
-  $('#cUse', root).onclick = async () => { S.ui.cA = $('#cA', root).value; S.ui.cB = $('#cB', root).value; S.ui.theme = 'custom'; await saveUI(); rerender(); };
-  $$('[data-z]', root).forEach((b) => (b.onclick = async () => { S.ui.zoom = +b.dataset.z; await saveUI(); rerender(); }));
   $('#lyo', root).onchange = async (e) => { S.shop.loyOn = e.target.checked; await saveShop(); };
   $('#lye', root).onchange = async (e) => { S.shop.loyEarn = Math.max(1, num(e.target.value) || 100); await saveShop(); };
   $('#lyv', root).onchange = async (e) => { S.shop.loyVal = num(e.target.value) || 1; await saveShop(); };
-  $('#lgp', root).onclick = () => $('#lgf', root).click();
-  $('#lgf', root).onchange = async (e) => {
-    const f = e.target.files[0]; if (!f) return;
-    try { S.shop.logo = await shrinkImage(f, 360); await saveShop(); toast(t('saved')); rerender(); } catch (err) { toast(String(err.message || err), true); }
-  };
-  const lgx = $('#lgx', root); if (lgx) lgx.onclick = async () => { S.shop.logo = ''; await saveShop(); rerender(); };
-  const dshDraw = () => {
-    const P = dashPrefs();
-    const row = (kind, k, i, n) => `<div class="li" style="padding:6px 0"><input type="checkbox" data-dv="${k}" ${P.hide.includes(k) ? '' : 'checked'} style="width:20px;height:20px;margin-right:8px"><div class="grow t">${t('d_' + k)}</div><button class="btn sm" data-mv="${kind}:${k}:-1" ${i === 0 ? 'disabled' : ''}>↑</button><button class="btn sm" data-mv="${kind}:${k}:1" ${i === n - 1 ? 'disabled' : ''}>↓</button></div>`;
-    $('#dsh', root).innerHTML = P.stats.map((k, i) => row('stats', k, i, P.stats.length)).join('') + '<hr style="border:0;border-top:1px solid #8883;margin:6px 0">' + P.blocks.map((k, i) => row('blocks', k, i, P.blocks.length)).join('');
-    const save = async () => { await saveUI(); dshDraw(); };
-    $$('[data-dv]', root).forEach((c) => (c.onchange = () => { const h = new Set(S.ui.dash?.hide || []); c.checked ? h.delete(c.dataset.dv) : h.add(c.dataset.dv); S.ui.dash = { ...dashPrefs(), hide: [...h] }; save(); }));
-    $$('[data-mv]', root).forEach((b) => (b.onclick = () => { const [kind, k, d] = b.dataset.mv.split(':'); const p = dashPrefs(); const a = p[kind]; const i = a.indexOf(k); const j = i + +d; [a[i], a[j]] = [a[j], a[i]]; S.ui.dash = p; save(); }));
-  };
-  dshDraw();
-  $('#dsr', root).onclick = async () => { S.ui.dash = null; await saveUI(); dshDraw(); toast(t('done')); };
   mountStaffSettings($('#staffbox', root), rerender);
   mountCatalogImport($('#catbox', root));
   $('#ab', root).onchange = async (e) => { S.ui.autoBackup = e.target.checked; await saveUI(); };

@@ -1,7 +1,7 @@
 // Extra Bangla / English texts for expiry, purchases, returns, cash closing, staff, catalog import.
 export const X = {
   bn: {
-    start: 'নতুন ফার্মেসি শুরু',
+    start: 'নতুন ফার্মেসি শুরু', theme: 'থিম ও ডিজাইন',
     tagScan: 'প্রাইস/মেয়াদ ট্যাগ স্ক্যান', tagHelp: 'প্রাইস ট্যাগ বা মেয়াদের লেবেল ক্যামেরার সামনে ধরুন — পড়া হলেই এই ওষুধে বসে যাবে', mrpBoxWord: 'বক্সের দাম', mrpPcWord: 'পিসের দাম', viewStock: 'স্টকে দেখুন', addedFlag: 'স্টকে যোগ হয়েছে',
 
     liveFrames: 'ফ্রেম', liveNoText: 'লেখা পড়া যায়নি',
@@ -40,7 +40,7 @@ export const X = {
     remindAll: 'বাকির রিমাইন্ডার পাঠান', remindAllHelp: 'যাদের বাকি আছে ও ফোন নম্বর আছে তাদের তালিকা। প্রতিটির পাশের বাটনে চাপলে মেসেজ লেখা অবস্থায় SMS/WhatsApp খুলবে, আপনি শুধু পাঠান চাপবেন।', minDue: 'ন্যূনতম বাকি', sentMark: 'পাঠানো হয়েছে', noDueWithPhone: 'ফোন নম্বরসহ বাকি-ওয়ালা কেউ নেই',
   },
   en: {
-    start: 'Start a pharmacy',
+    start: 'Start a pharmacy', theme: 'Theme & design',
     tagScan: 'Scan price / expiry tag', tagHelp: 'Hold the price tag or expiry label to the camera — it is applied to this medicine as soon as it is read', mrpBoxWord: 'Box price', mrpPcWord: 'Piece price', viewStock: 'View in stock', addedFlag: 'Added to stock',
 
     liveFrames: 'frames', liveNoText: 'no text read',

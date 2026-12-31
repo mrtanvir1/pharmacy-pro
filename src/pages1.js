@@ -33,6 +33,12 @@ export function dashboard(root) {
   const low = S.products.filter(isLow).length;
   const out = S.products.filter(isOut).length;
   const exp = S.products.filter((p) => isExpiring(p) && !isOut(p)).length;
+  if ((S.ui.dashStyle || 'classic') !== 'classic') {
+    import('./dashalt.js').then((m) => m.renderAlt(root, S.ui.dashStyle, { low, out, exp }, {
+      go: navigate, add: () => addMedicineFlow(), scan: () => scanToStock(), box: () => import('./livescan.js').then((x) => x.liveScanFlow()),
+    }));
+    return;
+  }
   const stat = (c, l, v, e) => `<div class="stat ${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="e">${e}</div></div>`;
   const P = dashPrefs();
   const lowL = S.products.filter(isLow), outL = S.products.filter(isOut), expL = S.products.filter((p) => isExpiring(p) && !isOut(p));

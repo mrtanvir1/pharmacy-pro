@@ -133,3 +133,5 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--a); }
 .li.flash { animation: flashRow 1.6s ease 3; background: color-mix(in srgb, var(--ok) 18%, transparent); }
 @keyframes flashRow { 50% { background: color-mix(in srgb, var(--ok) 42%, transparent); transform: scale(1.015); } }
 .flashb { display: block; margin-bottom: 4px; }
+
+:root[data-bg='plain'] body::before, :root[data-bg='plain'] body::after { display: none; }

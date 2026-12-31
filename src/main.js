@@ -1,5 +1,6 @@
 import './style.css';
 import './fx.css';
+import './dash.css';
 import { initFx, countUp, pageIn } from './fx.js';
 import { t } from './i18n.js';
 import { S, loadAll } from './store.js';
@@ -8,6 +9,7 @@ import { checkAccess, registerUser, loginUser, logoutUser, resetPassword } from 
 import { dashboard, stockPage, posPage, duePage, productForm } from './pages1.js';
 import { rxPage, reportPage, settingsPage } from './pages2.js';
 import { morePage, expiryPage, orderPage, buyPage, returnsPage, cashPage } from './pages3.js';
+import { themePage } from './theme.js';
 import { labelsPage } from './labels.js';
 import { startPage } from './start.js';
 import { needLock, lockScreen, pageAllowed } from './staff.js';
@@ -17,7 +19,7 @@ import { Capacitor } from '@capacitor/core';
 const ALL_PAGES = [
   ['dash', '🏠', dashboard], ['pos', '🛒', posPage], ['stock', '💊', stockPage], ['due', '📒', duePage], ['more', '🧩', morePage],
   ['rx', '📝', rxPage], ['expiry', '⏰', expiryPage], ['order', '📋', orderPage], ['buy', '🚚', buyPage], ['returns', '↩️', returnsPage],
-  ['cash', '🧮', cashPage], ['report', '📊', reportPage], ['labels', '🏷️', labelsPage], ['start', '🏪', startPage], ['settings', '⚙️', settingsPage],
+  ['cash', '🧮', cashPage], ['report', '📊', reportPage], ['theme', '🎨', themePage], ['labels', '🏷️', labelsPage], ['start', '🏪', startPage], ['settings', '⚙️', settingsPage],
 ];
 const SIDE_HIDE = ['more'];
 const MOBILE = ['dash', 'pos', 'stock', 'due', 'more'];

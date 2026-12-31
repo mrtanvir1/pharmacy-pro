@@ -46,6 +46,7 @@ export const customerPoints = (id) => S.sales.reduce((a, s) => (s.customerId ===
 
 export function applyUI() {
   const [a, b] = S.ui.theme === 'custom' && S.ui.cA ? [S.ui.cA, S.ui.cB || S.ui.cA] : THEMES[S.ui.theme] || THEMES.violet;
+  import('./theme.js').then((m) => m.applyLook());
   document.documentElement.dataset.fx = S.ui.fx === false ? 'off' : 'on';
   document.documentElement.style.zoom = S.ui.zoom && S.ui.zoom !== 100 ? S.ui.zoom / 100 : '';
   const r = document.documentElement;
