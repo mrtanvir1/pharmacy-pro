@@ -16,62 +16,7 @@ import { mountCatalogImport } from './catalogImport.js';
 const M = (n) => money(n, S.shop.currency || '৳');
 
 /* =============== PRESCRIPTION =============== */
-export function rxPage(root) {
-  let matches = [], text = '', file = null, patient = '';
-  const drawHist = () => {
-    const by = {};
-    S.prescriptions.forEach((r) => { const k = r.patientName || '—'; (by[k] = by[k] || []).push(r); });
-    $('#hist', root).innerHTML = S.prescriptions.length
-      ? Object.entries(by).map(([name, list]) => {
-          const tally = {};
-          list.forEach((r) => r.items.forEach((i) => (tally[i.name] = (tally[i.name] || 0) + i.qty * (i.per || 1))));
-          return `<div class="li"><div class="av">${esc(name[0] || '?').toUpperCase()}</div><div class="grow"><div class="t">${esc(name)} <span class="badge b-mut">${list.length}</span></div>
-            <div class="s">${Object.entries(tally).map(([n, q]) => `${esc(n)} ×${q}`).join(', ') || '—'}</div>
-            <div class="s">${fmtDate(list[list.length - 1].date)}</div></div></div>`;
-        }).join('')
-      : `<div class="empty">${t('noData')}</div>`;
-  };
-  const drawMatches = () => {
-    $('#res', root).innerHTML = `
-      <label class="f">${t('patientName')}</label><input class="inp" id="pn" value="${esc(patient)}">
-      <h3 style="margin-top:12px">${t('rxMatched')} (${matches.length})</h3>
-      ${matches.length ? matches.map((m, i) => `<div class="li"><div class="grow"><div class="t">${esc(m.product.name)}</div><div class="s">${t('stockQty')}: ${m.product.stock || 0} • ${M(m.product.retail)}</div></div>
-        <input class="inp" data-q="${i}" type="number" value="${m.qty}" style="width:70px"><button class="btn sm danger" data-x="${i}">✕</button></div>`).join('')
-        : `<div class="empty">${t('rxNone')}</div>`}
-      <div class="row" style="margin-top:10px"><button class="btn" id="addm">➕ ${t('add')}</button><button class="btn primary grow" id="tocart" ${matches.length ? '' : 'disabled'}>🛒 ${t('rxAddCart')}</button></div>
-      <h3 style="margin-top:14px">${t('rxText')}</h3><pre class="txt">${esc(text) || '—'}</pre>`;
-    const r = $('#res', root);
-    $('#pn', r).oninput = (e) => (patient = e.target.value);
-    $$('[data-q]', r).forEach((i) => (i.onchange = () => (matches[+i.dataset.q].qty = Math.max(1, num(i.value)))));
-    $$('[data-x]', r).forEach((b) => (b.onclick = () => { matches.splice(+b.dataset.x, 1); drawMatches(); }));
-    $('#addm', r).onclick = () => pickProduct((p) => { if (!matches.find((m) => m.product.id === p.id)) matches.push({ product: p, score: 1, qty: 1 }); drawMatches(); });
-    $('#tocart', r).onclick = async () => {
-      matches.forEach((m) => addToCart(m.product, m.qty));
-      cartState.patient = patient;
-      await savePrescription({ date: new Date().toISOString(), dayKey: dayKey(), patientName: patient, text, items: matches.map((m) => ({ pid: m.product.id, name: m.product.name, qty: m.qty })) });
-      toast(t('saved')); navigate('pos');
-    };
-  };
-  root.innerHTML = `<div class="card"><h3>📝 ${t('rxTitle')}</h3><div class="mut" style="margin-bottom:8px">${t('rxFirstTime')}</div>
-    <input type="file" id="fl" accept="image/*" capture="environment" class="hide">
-    <button class="btn primary block" id="pick">📸 ${t('rxPick')}</button>
-    <div id="pv" style="margin-top:10px;text-align:center"></div><div id="pg" class="hide" style="margin-top:10px"><div class="mut" id="pt"></div><div class="prog"><i id="pb"></i></div></div></div>
-    <div class="card hide" id="res"></div>
-    <div class="card"><h3>${t('rxPatients')}</h3><div id="hist"></div></div>`;
-  $('#pick', root).onclick = () => $('#fl', root).click();
-  $('#fl', root).onchange = async (e) => {
-    file = e.target.files[0]; if (!file) return;
-    $('#pv', root).innerHTML = `<img class="rxprev" src="${URL.createObjectURL(file)}">`;
-    $('#pg', root).classList.remove('hide'); $('#pt', root).textContent = t('rxReading');
-    try {
-      text = await readPrescription(file, (st, p) => { $('#pt', root).textContent = `${t('rxReading')} ${Math.round(p * 100)}%`; $('#pb', root).style.width = `${p * 100}%`; });
-      matches = matchProducts(text, S.products);
-      $('#res', root).classList.remove('hide'); drawMatches();
-    } catch (err) { toast(t('rxError') + ': ' + (err.message || ''), true); }
-    $('#pg', root).classList.add('hide');
-  };
-  drawHist();
-}
+export function rxPage(root) { import('./rx.js').then((m) => m.rxPage2(root)); }
 
 export function pickProduct(cb) {
   modal(`<h2>${t('search')}</h2><input class="inp" id="q" autofocus placeholder="${t('search')}"><div id="l" style="margin-top:8px;max-height:50vh;overflow:auto"></div>`, ({ el, close }) => {
