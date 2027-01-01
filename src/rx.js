@@ -7,11 +7,27 @@ import { readPrescription, recognize, matchProducts } from './ocr.js';
 import { parseDose, pieces, kindOfLine, MED_PREFIX, clean } from './rxparse.js';
 import { addToCart, cartState, navigate } from './pages1.js';
 import { pickProduct } from './pages2.js';
+import { aiReady, aiSetup, readWithAI } from './rxai.js';
 
 const bn = () => S.ui.lang !== 'en';
 const tx = (b, e) => (bn() ? b : e);
 const M = (n) => money(n, S.shop.currency || '৳');
 const BNUM = (s) => (bn() ? bnDigits(s) : String(s));
+
+/** AI result → rows (names matched against stock) */
+export function rowsFromAI(items) {
+  const rows = [];
+  for (const it of items || []) {
+    const name = `${it.name || ''} ${it.strength || ''}`.trim(); if (!name) continue;
+    const m = matchProducts(name, S.products)[0];
+    const d = parseDose(String(it.dose || ''));
+    const kind = { tab: 'tab', cap: 'cap', inj: 'inj', syrup: 'liquid', drop: 'liquid', cream: 'liquid' }[it.form] || '';
+    const perDay = it.perDay != null ? Number(it.perDay) : d.perDay, days = it.days != null ? Number(it.days) : d.days;
+    const r = { line: `${name}${it.dose ? '  ' + it.dose : ''}`, p: m && m.score >= 0.7 ? m.product : null, kind, perDay, days, dose: d.dose || (it.dose || '').split(/\s/)[0], on: true, unsure: it.sure === false };
+    r.guess = days == null; r.qty = pieces(kind, perDay, days); rows.push(r);
+  }
+  return rows;
+}
 
 /** text lines → [{line, p, kind, perDay, days, dose, qty, guess}] */
 export function buildRows(text) {
@@ -41,7 +57,7 @@ export function rxPage2(root) {
     const box = $('#res', root); box.classList.remove('hide');
     box.innerHTML = `<label class="f">${t('patientName')}</label><input class="inp" id="pn" value="${esc(patient)}">
       <h3 style="margin-top:12px">💊 ${tx('ওষুধ', 'Medicines')} (${rows.filter((r) => r.p).length})</h3>
-      ${rows.length ? rows.map((r, i) => r.p ? `<div class="card" style="padding:10px;margin-top:8px"><div class="row sp"><label class="row" style="gap:8px"><input type="checkbox" data-on="${i}" ${r.on ? 'checked' : ''} style="width:20px;height:20px"><b>${esc(r.p.name)}</b></label><button class="btn sm danger" data-x="${i}">✕</button></div>
+      ${rows.length ? rows.map((r, i) => r.p ? `<div class="card" style="padding:10px;margin-top:8px"><div class="row sp"><label class="row" style="gap:8px"><input type="checkbox" data-on="${i}" ${r.on ? 'checked' : ''} style="width:20px;height:20px"><b>${esc(r.p.name)}</b>${r.unsure ? ` <span class="badge b-warn">${tx('আন্দাজে — মিলিয়ে নিন', 'guess — check')}</span>` : ''}</label><button class="btn sm danger" data-x="${i}">✕</button></div>
           <div style="margin:6px 0">${shelfLine(r.p)}</div>
           <div class="mut" style="font-size:12px">${esc(r.line)}</div>
           <div class="form2" style="margin-top:6px"><div><label class="f">${tx('দিনে কতটা', 'Per day')}</label><input class="inp" data-pd="${i}" type="number" step="any" value="${r.perDay ?? ''}"></div><div><label class="f">${tx('কত দিন', 'Days')}</label><input class="inp" data-dy="${i}" type="number" value="${r.days ?? ''}"></div>
@@ -84,6 +100,8 @@ export function rxPage2(root) {
   root.innerHTML = `<div class="card"><h3>📝 ${tx('প্রেসক্রিপশন থেকে বিল', 'Prescription to bill')}</h3><div class="mut" style="margin-bottom:8px;font-size:13px">${tx('ছবি দিন বা ক্যামেরা ধরুন — ওষুধ, দিনে কতটা, কত দিন পড়ে নিজে হিসাব করে পরিমাণ বসাবে, আর কোন খাতে আছে দেখাবে। হাতের লেখায় ভুল হতে পারে, তাই মিলিয়ে নিন।', 'Photo or live camera — reads the medicines, dose and days, works out the quantity and shows the shelf. Handwriting can be misread, so check.')}</div>
     <input type="file" id="fl" accept="image/*" capture="environment" class="hide"><input type="file" id="fg" accept="image/*" class="hide">
     <div class="row"><button class="btn primary grow" id="pick">📸 ${tx('ছবি তুলুন', 'Take photo')}</button><button class="btn grow" id="gal">🖼 ${tx('গ্যালারি', 'Gallery')}</button><button class="btn grow" id="live">🎥 ${tx('লাইভ', 'Live')}</button></div>
+ <input type="file" id="fa" accept="image/*" class="hide">
+    <button class="btn block" id="ai" style="margin-top:8px;background:linear-gradient(135deg,var(--a),var(--b));color:#fff">🤖 ${tx('AI দিয়ে পড়ুন (জড়ানো হাতের লেখা)', 'Read with AI (messy handwriting)')}</button><div style="text-align:right"><a href="#" id="aiset" class="mut" style="font-size:12px">⚙️ AI ${tx('সেটিং', 'setup')}</a></div>
     <textarea class="inp" id="tt" rows="2" style="margin-top:8px" placeholder="${tx('অথবা এখানে লিখুন/পেস্ট করুন', 'Or type / paste text here')}"></textarea><button class="btn block" id="go" style="margin-top:6px">✓ ${tx('এই লেখা থেকে হিসাব', 'Read this text')}</button>
     <div id="pv" style="margin-top:10px;text-align:center"></div><div id="pg" class="hide" style="margin-top:10px"><div class="mut" id="pt"></div><div class="prog"><i id="pb"></i></div></div></div>
     <div class="card hide" id="res"></div><div class="card"><h3>${tx('আগের প্রেসক্রিপশন', 'Past prescriptions')}</h3><div id="hist"></div></div>`;
@@ -96,17 +114,28 @@ export function rxPage2(root) {
   $('#pick', root).onclick = () => $('#fl', root).click(); $('#gal', root).onclick = () => $('#fg', root).click();
   $('#fl', root).onchange = (e) => doFile(e.target.files[0]); $('#fg', root).onchange = (e) => doFile(e.target.files[0]);
   $('#go', root).onclick = () => fromText($('#tt', root).value);
-  $('#live', root).onclick = () => liveRx(fromText);
+  $('#aiset', root).onclick = (e) => { e.preventDefault(); aiSetup(); };
+  const doAI = async (file) => {
+    if (!file) return; $('#pv', root).innerHTML = `<img class="rxprev" src="${URL.createObjectURL(file)}">`; $('#pg', root).classList.remove('hide'); $('#pb', root).style.width = '60%'; $('#pt', root).textContent = '🤖 ' + tx('AI পড়ছে… (১০-২০ সেকেন্ড)', 'AI is reading… (10-20 s)');
+    try { const r = await readWithAI(file); if (r.patient && !patient) patient = r.patient; text = JSON.stringify(r, null, 1); rows = rowsFromAI(r.items); draw(); if (!rows.length) toast(tx('কিছু পাওয়া যায়নি', 'Nothing found'), true); }
+    catch (err) { toast(String(err.message || err), true); }
+    $('#pg', root).classList.add('hide');
+  };
+  $('#ai', root).onclick = () => { if (!aiReady()) return aiSetup(() => aiReady() && $('#fa', root).click()); $('#fa', root).click(); };
+  $('#fa', root).onchange = (e) => doAI(e.target.files[0]);
+  root.__doAI = doAI;
+  $('#live', root).onclick = () => liveRx(fromText, (blob) => root.__doAI(blob));
   hist();
 }
 
 /** live camera: keeps reading, collects lines, then hands the whole text over */
-function liveRx(done) {
+function liveRx(done, onSnap) {
   const wrap = document.createElement('div'); wrap.className = 'livewrap';
-  wrap.innerHTML = `<video playsinline muted autoplay></video><div class="hud" id="h">${tx('প্রেসক্রিপশনের ওপর ক্যামেরা ধরুন', 'Point the camera at the prescription')}</div><div class="row" style="position:absolute;bottom:18px;left:12px;right:12px"><button class="btn grow" id="x">✕</button><button class="btn primary grow" id="ok">✓ ${tx('হয়েছে — হিসাব করুন', 'Done — calculate')}</button></div>`;
+  wrap.innerHTML = `<video playsinline muted autoplay></video><div class="hud" id="h">${tx('প্রেসক্রিপশনের ওপর ক্যামেরা ধরুন', 'Point the camera at the prescription')}</div><div class="row" style="position:absolute;bottom:18px;left:12px;right:12px"><button class="btn grow" id="x">✕</button>${aiReady() ? '<button class="btn grow" id="sn">🤖</button>' : ''}<button class="btn primary grow" id="ok">✓ ${tx('হয়েছে — হিসাব করুন', 'Done — calculate')}</button></div>`;
   document.body.appendChild(wrap);
   const v = $('video', wrap), hud = $('#h', wrap); let stop = false, stream; const seen = new Map();
   const end = (go) => { stop = true; try { stream && stream.getTracks().forEach((t) => t.stop()); } catch { /* x */ } wrap.remove(); if (go) done([...seen.values()].join('\n')); };
+  const sn = $('#sn', wrap); if (sn) sn.onclick = () => { const cv = document.createElement('canvas'); cv.width = v.videoWidth; cv.height = v.videoHeight; cv.getContext('2d').drawImage(v, 0, 0); cv.toBlob((b) => { end(false); onSnap(b); }, 'image/jpeg', 0.9); };
   $('#x', wrap).onclick = () => end(false); $('#ok', wrap).onclick = () => end(true);
   (async () => {
     try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 } } }); v.srcObject = stream; await v.play(); } catch (e) { hud.textContent = String(e.message || e); return; }
