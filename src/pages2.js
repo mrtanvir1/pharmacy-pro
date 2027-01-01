@@ -10,6 +10,7 @@ import { isConfigured } from './firebase-config.js';
 import { isNative, scanPrinters, printTestBT } from './btprint.js';
 import { saveTextFile } from './files.js';
 import { mountStaffSettings } from './staff.js';
+const tx2 = (b, e) => (S.ui.lang !== 'en' ? b : e);
 import { mountCatalogImport } from './catalogImport.js';
 
 const M = (n) => money(n, S.shop.currency || '৳');
@@ -163,6 +164,16 @@ export function settingsPage(root, rerender) {
       <label class="f">${t('language')}</label><div class="seg"><button data-l="bn" class="${ui.lang === 'bn' ? 'on' : ''}">বাংলা</button><button data-l="en" class="${ui.lang === 'en' ? 'on' : ''}">English</button></div>
       <div class="row sp" style="margin-top:8px"><span>${t('showProfit')}</span><input type="checkbox" id="sp" ${ui.showProfit ? 'checked' : ''} style="width:22px;height:22px"></div>
       <label class="f">${t('lowDefault')}</label><input class="inp" id="ld" type="number" value="${ui.lowDefault}"></div>
+    <div class="card"><h3>📲 ${tx2('পেমেন্ট QR (রসিদে ছাপা হবে)', 'Payment QR (printed on bills)')}</h3><div class="form2">
+      <div><label class="f">${tx2('মাধ্যম', 'Method')}</label><select class="inp" id="pty">${['bKash', 'Nagad', 'Rocket', 'Upay'].map((x) => `<option ${sh.payType === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+      <div><label class="f">${tx2('নম্বর', 'Number')}</label><input class="inp" id="pnm" value="${esc(sh.payNumber || '')}" inputmode="tel" placeholder="01XXXXXXXXX"></div></div></div>
+    <div class="card"><h3>📋 ${tx2('লাইসেন্সের মেয়াদ', 'Licence dates')}</h3><div class="form2">
+      <div><label class="f">${tx2('ড্রাগ লাইসেন্স শেষ', 'Drug licence expiry')}</label><input class="inp" id="ldr" type="date" value="${esc(sh.licDrugExp || '')}"></div>
+      <div><label class="f">${tx2('ট্রেড লাইসেন্স শেষ', 'Trade licence expiry')}</label><input class="inp" id="ltr" type="date" value="${esc(sh.licTradeExp || '')}"></div></div></div>
+    <div class="card"><h3>🌙 ${tx2('রাতের রিপোর্ট', 'Nightly report')}</h3>
+      <div class="row sp"><span>${tx2('প্রতিদিন নোটিফিকেশন', 'Daily notification')}</span><input type="checkbox" id="rpo" ${ui.reportOn ? 'checked' : ''} style="width:22px;height:22px"></div>
+      <div class="form2" style="margin-top:8px"><div><label class="f">${tx2('সময়', 'Time')}</label><input class="inp" id="rpt" type="time" value="${esc(ui.reportTime || '21:30')}"></div><div><label class="f">${tx2('WhatsApp নম্বর (খালি = দোকানের নম্বর)', 'WhatsApp number (empty = shop phone)')}</label><input class="inp" id="rpp" value="${esc(ui.reportPhone || '')}" inputmode="tel"></div></div>
+      <button class="btn block" id="rps" style="margin-top:8px">📤 ${tx2('এখনই রিপোর্ট পাঠান', 'Send report now')}</button></div>
     <div class="card"><h3>⭐ ${t('loyalty')}</h3>
       <div class="row sp"><span>${t('loyOn')}</span><input type="checkbox" id="lyo" ${sh.loyOn ? 'checked' : ''} style="width:22px;height:22px"></div>
       <div class="form2"><div><label class="f">${t('loyEarn')}</label><input class="inp" id="lye" type="number" value="${sh.loyEarn || 100}" inputmode="numeric"></div>
@@ -195,6 +206,11 @@ export function settingsPage(root, rerender) {
   $$('[data-l]', root).forEach((b) => (b.onclick = async () => { S.ui.lang = b.dataset.l; await saveUI(); rerender(); }));
   $('#sp', root).onchange = async (e) => { S.ui.showProfit = e.target.checked; await saveUI(); };
   $('#ld', root).onchange = async (e) => { S.ui.lowDefault = num(e.target.value) || 10; await saveUI(); };
+  const sv2 = async () => { S.shop.payType = $('#pty', root).value; S.shop.payNumber = $('#pnm', root).value.trim(); S.shop.licDrugExp = $('#ldr', root).value; S.shop.licTradeExp = $('#ltr', root).value; await saveShop(); toast(t('saved')); };
+  ['#pty', '#pnm', '#ldr', '#ltr'].forEach((i) => ($(i, root).onchange = sv2));
+  const sv3 = async () => { S.ui.reportOn = $('#rpo', root).checked; S.ui.reportTime = $('#rpt', root).value; S.ui.reportPhone = $('#rpp', root).value.trim(); await saveUI(); (await import('./care.js')).setupNightly(); };
+  ['#rpo', '#rpt', '#rpp'].forEach((i) => ($(i, root).onchange = sv3));
+  $('#rps', root).onclick = async () => (await import('./care.js')).sendReport();
   $('#lyo', root).onchange = async (e) => { S.shop.loyOn = e.target.checked; await saveShop(); };
   $('#lye', root).onchange = async (e) => { S.shop.loyEarn = Math.max(1, num(e.target.value) || 100); await saveShop(); };
   $('#lyv', root).onchange = async (e) => { S.shop.loyVal = num(e.target.value) || 1; await saveShop(); };

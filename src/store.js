@@ -159,7 +159,7 @@ export function customerBalance(id) {
 export const totalDue = () => S.customers.reduce((a, c) => a + Math.max(0, customerBalance(c.id)), 0);
 
 /** Completes a sale: reduces stock, stores invoice, returns the sale. */
-export async function completeSale({ items, type, customer, patientName, discount, paid, walkName, walkPhone, redeem }) {
+export async function completeSale({ items, type, customer, patientName, discount, paid, walkName, walkPhone, redeem, ctrl }) {
   const subtotal = items.reduce((a, i) => a + i.qty * i.price, 0);
   const disc = Math.min(Math.max(Number(discount) || 0, 0), subtotal);
   const total = subtotal - disc;
@@ -184,7 +184,8 @@ export async function completeSale({ items, type, customer, patientName, discoun
     customerPhone: customer ? customer.phone || '' : String(walkPhone || '').trim(),
     patientName: patientName || '',
     staff: S.session ? S.session.name : '',
-    items: items.map((i) => ({ pid: i.pid, name: i.name, qty: i.qty, unit: i.unit || 'pcs', per: i.per || 1, price: i.price, buy: (i.buy || 0) * (i.per || 1) })),
+    items: items.map((i) => ({ pid: i.pid, name: i.name, qty: i.qty, unit: i.unit || 'pcs', per: i.per || 1, price: i.price, buy: (i.buy || 0) * (i.per || 1), dose: i.dose || '', kind: i.kind || '' })),
+    ctrl: ctrl || null,
     pointsUsed, pointsEarned, pointsBal: loy ? customerPoints(customer.id) + pointsEarned - pointsUsed : 0,
     subtotal, discount: disc, total, paid: Math.min(pd, total), due, change,
   };

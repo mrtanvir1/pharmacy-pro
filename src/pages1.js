@@ -1,5 +1,5 @@
 import { t } from './i18n.js';
-import { S, dayKey, customerBalance, totalDue, saveProduct, deleteProduct, findByBarcode, completeSale, customerPoints, dashPrefs, saveCustomer, savePayment, saveShop, addBatch, deductBatches, refreshExpiry } from './store.js';
+import { S, dayKey, customerBalance, totalDue, saveProduct, deleteProduct, findByBarcode, completeSale, customerPoints, dashPrefs, saveCustomer, savePayment, saveShop, saveUI, addBatch, deductBatches, refreshExpiry } from './store.js';
 import { $, $$, esc, toast, modal, confirmBox, num, fmtDate, fmtTime, catLabel, CATS, UNITS, bnDigits } from './ui.js';
 import { money, receiptHTML, printHTML, receiptText } from './print.js';
 import { openScanner } from './scan.js';
@@ -9,9 +9,13 @@ import { isNative, printReceiptBT } from './btprint.js';
 import { loadCatalog, searchCatalog, catalogToProduct } from './catalog.js';
 import { isOwner, canSeeCost } from './staff.js';
 import { showSubstitutes } from './pages3.js';
+import { shelfNames, shelfTag } from './shelf.js';
+import { kindOf, warningHTML, askCtrl, afterSale } from './care.js';
 
 const cur = () => S.shop.currency || '৳';
 const M = (n) => money(n, cur());
+const tx2 = (b, e) => (S.ui.lang !== 'en' ? b : e);
+const DOSES = ['১+০+১ খাবারের পরে', '১+১+১ খাবারের পরে', '১+০+০ সকালে', '০+০+১ রাতে', '১+১+১ খাবারের আগে', '১ টা প্রয়োজনে (৬ ঘণ্টা পর)', '১ চামচ দিনে ৩ বার'];
 export const navigate = (p) => window.__go(p);
 
 export const fmtStock = (p) => {
@@ -60,6 +64,7 @@ export function dashboard(root) {
         <button data-scan><span class="e">📷</span>${t('scan')}</button>
         <button data-box><span class="e">📦</span>${t('boxScan')}</button>
         <button data-voice><span class="e">🎤</span>${tx2('মুখে বলুন', 'Voice add')}</button>
+        <button data-brief><span class="e">🌅</span>${tx2('আজকের ব্রিফ', 'Today brief')}</button>
         <button data-go="rx"><span class="e">📝</span>${t('scanRx')}</button>
       </div></div>`,
     low: () => `<div class="card"><h3>⚠️ ${t('lowStock')} <span class="badge b-warn">${low}</span></h3>${listProducts(lowL.slice(0, 6))}</div>`,
@@ -77,6 +82,7 @@ export function dashboard(root) {
     ${on('quick') && P.blocks.indexOf('quick') !== 0 ? BLOCK.quick() : ''}`;
   root.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => navigate(b.dataset.go)));
   const ad = $('[data-add]', root); if (ad) ad.onclick = () => addMedicineFlow();
+  const brb = $('[data-brief]', root); if (brb) brb.onclick = () => navigate('brief');
   const vcb = $('[data-voice]', root); if (vcb) vcb.onclick = () => import('./voice.js').then((m) => m.voiceFlow());
   const bxb = $('[data-box]', root); if (bxb) bxb.onclick = () => import('./livescan.js').then((m) => m.liveScanFlow());
   const sc = $('[data-scan]', root); if (sc) sc.onclick = () => scanToStock();
@@ -114,6 +120,10 @@ export function productForm(p = {}, afterSave) {
       <div><label class="f">${t('minStock')}</label><input class="inp" id="f-min" type="number" value="${p.min ?? ''}" placeholder="${S.ui.lowDefault}"></div>
       <div><label class="f">${t('expiry')}</label><input class="inp" id="f-exp" type="date" value="${esc(p.expiry || '')}"></div>
       <div><label class="f">${t('batchNo')}</label><input class="inp" id="f-batch" value="${esc(p.batchNo || '')}" placeholder="${t('optional')}"></div>
+      <div><label class="f">📍 ${tx2('খাত / তাক', 'Shelf')}</label><input class="inp" id="f-shelf" list="shelfs" value="${esc(p.shelf || '')}" placeholder="${tx2('যেমন: ক-১', 'e.g. A-1')}"><datalist id="shelfs">${shelfNames().map((n) => `<option value="${esc(n)}">`).join('')}</datalist></div>
+      <div><label class="f">💊 ${tx2('ডোজ (রসিদে ছাপা হবে)', 'Dose (printed on bill)')}</label><input class="inp" id="f-dose" list="doses" value="${esc(p.dose || '')}" placeholder="১+০+১ খাবারের পরে"><datalist id="doses">${DOSES.map((d) => `<option value="${d}">`).join('')}</datalist></div>
+      <div><label class="f">🔁 ${tx2('রিফিল (কত দিনে ফুরায়)', 'Refill days')}</label><input class="inp" id="f-refill" type="number" min="0" value="${p.refillDays || ''}" placeholder="${tx2('খালি = রিমাইন্ডার নেই', 'empty = no reminder')}"></div>
+      <div><label class="f">⚠️ ${tx2('ধরন', 'Kind')}</label><select class="inp" id="f-kind"><option value="">—</option><option value="ctrl" ${p.kind === 'ctrl' ? 'selected' : ''}>${tx2('নিয়ন্ত্রিত/ঘুমের ওষুধ', 'Controlled drug')}</option><option value="abx" ${p.kind === 'abx' ? 'selected' : ''}>${tx2('অ্যান্টিবায়োটিক', 'Antibiotic')}</option></select></div>
       <div><label class="f">${t('supplier')}</label><select class="inp" id="f-sup"><option value="">—</option>${S.suppliers.map((s) => `<option value="${s.id}" ${s.id === p.supplierId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div>
     </div>
     <div class="row" style="margin-top:14px">
@@ -146,6 +156,8 @@ export function productForm(p = {}, afterSave) {
         row.boxRetail = $('#f-boxr', el).value === '' ? '' : num($('#f-boxr', el).value);
         row.boxWhole = $('#f-boxw', el).value === '' ? '' : num($('#f-boxw', el).value);
         row.supplierId = +$('#f-sup', el).value || null;
+        row.shelf = $('#f-shelf', el).value.trim(); row.dose = $('#f-dose', el).value.trim(); row.refillDays = num($('#f-refill', el).value) || ''; row.kind = $('#f-kind', el).value;
+        if (row.shelf) { S.ui.shelves = [...new Set([...(S.ui.shelves || []), row.shelf])]; saveUI(); }
         // expiry lots: extra stock gets the entered expiry; removed stock leaves the earliest lot first
         const delta = (Number(row.stock) || 0) - st0, exp = $('#f-exp', el).value, bno = $('#f-batch', el).value.trim();
         row.batches = (p.batches || []).map((b) => ({ ...b }));
@@ -161,7 +173,6 @@ export function productForm(p = {}, afterSave) {
 }
 
 /** Search the built-in Bangladesh catalog; tap to add, or add manually. */
-const tx2 = (b, e) => (S.ui.lang !== 'en' ? b : e);
 export function addMedicineFlow(afterSave, barcode) {
   modal(`<h2>📚 ${t('fromCatalog')}</h2><div class="mut" style="font-size:13px;margin-bottom:6px">${t('catalogHint')}</div>
     <input class="inp" id="cq" placeholder="${t('catalogSearch')}" autocomplete="off" autocapitalize="off">
@@ -176,7 +187,7 @@ export function addMedicineFlow(afterSave, barcode) {
       const rows = searchCatalog(q);
       list.innerHTML = rows.length ? rows.map((r, i) => `<div class="li" data-i="${i}"><div class="grow"><div class="t">${esc(r[0])} <span class="mut" style="font-weight:600">${esc(r[1])} ${esc(r[2])}</span></div>
         <div class="s">${esc(r[3])}</div><div class="s">${esc(r[4])}${r[6] ? ' • ' + t('packLabel') + ': ' + esc(r[6]) : ''}</div></div>
-        <div class="end">${r[5] ? `<b>${M(r[5])}</b>` : ''}</div></div>`).join('') : `<div class="empty">${t('noResult')}</div>`;
+        <div class="end">${r[5] ? `<b>${M(r[5])}</b>` : ''}${(() => { const n = catalogToProduct(r).name.toLowerCase().replace(/\s+/g, ' '); const o = S.products.find((x) => (x.name || '').toLowerCase().replace(/\s+/g, ' ') === n); return o ? `<div class="badge b-ok" style="margin-top:4px">✓ ${tx2('স্টকে আছে', 'in stock')}${o.shelf ? ' • 📍 ' + esc(o.shelf) : ''}</div>` : ''; })()}</div></div>`).join('') : `<div class="empty">${t('noResult')}</div>`;
       $$('.li', list).forEach((li) => (li.onclick = () => { const r = rows[+li.dataset.i]; close(); productForm({ ...catalogToProduct(r), ...(barcode ? { barcode } : {}) }, afterSave); }));
     };
     let timer;
@@ -202,7 +213,7 @@ export function scanToStock(afterSave) {
 }
 
 function addStockForm(p, afterSave) {
-  modal(`<h2>${esc(p.name)}</h2><div class="mut">${t('stockQty')}: <b>${fmtStock(p)}</b> (${p.stock || 0} ${t('pcsWord')})</div>
+  modal(`<h2>${esc(p.name)} ${shelfTag(p)}</h2><div class="mut">${t('stockQty')}: <b>${fmtStock(p)}</b> (${p.stock || 0} ${t('pcsWord')})</div>
     <div class="form2"><div><label class="f">${t('boxes')} ${(Number(p.perBox) || 1) > 1 ? '(×' + p.perBox + ')' : ''}</label><input class="inp" id="bx" type="number" min="0" value="0" inputmode="numeric"></div>
     <div><label class="f">${t('loosePcs')}</label><input class="inp" id="q" type="number" value="1" inputmode="numeric"></div>
     <div><label class="f">${t('expiry')}</label><input class="inp" id="ex" type="date"></div><div><label class="f">${t('batchNo')}</label><input class="inp" id="bn"></div></div>
@@ -220,12 +231,12 @@ export function stockPage(root) {
   if (flash.size) setTimeout(() => { flash.clear(); }, 9000);
   const draw = () => {
     const list = S.products
-      .filter((p) => (!q || (p.name + ' ' + (p.generic || '') + ' ' + (p.barcode || '') + ' ' + (p.company || '')).toLowerCase().includes(q)) &&
+      .filter((p) => (!q || (p.name + ' ' + (p.generic || '') + ' ' + (p.barcode || '') + ' ' + (p.company || '') + ' ' + (p.shelf || '')).toLowerCase().includes(q)) &&
         (f === 'all' || (f === 'low' && isLow(p)) || (f === 'out' && isOut(p)) || (f === 'exp' && isExpiring(p) && !isOut(p))))
       .sort((a, b) => a.name.localeCompare(b.name));
     $('#plist', root).innerHTML = list.length
       ? list.map((p) => `<div class="li ${flash.has(p.id) ? 'flash' : ''}" data-id="${p.id}"><div class="av">${esc(p.name[0] || '?').toUpperCase()}</div>
-        <div class="grow"><div class="t">${esc(p.name)}</div><div class="s">${esc(p.generic || '')} ${p.company ? '• ' + esc(p.company) : ''} ${p.expiry ? '• ' + esc(p.expiry) : ''}</div>
+        <div class="grow"><div class="t">${esc(p.name)} ${shelfTag(p)}</div><div class="s">${esc(p.generic || '')} ${p.company ? '• ' + esc(p.company) : ''} ${p.expiry ? '• ' + esc(p.expiry) : ''}</div>
         <div class="s">${canSeeCost() ? t('buyPrice') + ' ' + M(p.buy) + ' • ' : ''}${t('retail')} ${M(p.retail)} • ${t('wholesale')} ${M(p.wholesale)}</div></div>
         <div class="end">${flash.has(p.id) ? `<span class="badge b-ok flashb">✓ ${t('addedFlag')}</span>` : ''}<div class="big ${isOut(p) ? 'bad' : isLow(p) ? 'warn' : ''}">${p.stock || 0}</div><div class="s">${t(p.unit || 'pcs')}${(p.perBox || 1) > 1 ? `<br>${fmtStock(p)}` : ''}</div>${isExpired(p) ? `<span class="badge b-bad">EXP</span>` : ''}</div>${isOwner() ? `<button class="btn sm" data-cam="${p.id}" title="${t('tagScan')}">📷</button>` : ''}</div>`).join('')
       : `<div class="empty"><div class="e">💊</div>${t('noResult')}</div>`;
@@ -233,11 +244,12 @@ export function stockPage(root) {
     $$('#plist .li', root).forEach((r) => (r.onclick = () => { const p = S.products.find((x) => x.id == r.dataset.id); if (isOwner()) productForm(p, draw); else showSubstitutes(p, () => {}); }));
   };
   root.innerHTML = `<div class="card">
-    <div class="row"><input class="inp grow" id="q" placeholder="${t('search')}"><button class="btn" id="sc">📷</button><button class="btn" id="bxs">📦</button><button class="btn" id="vc">🎤</button><button class="btn" id="pr" title="price update">💲</button><button class="btn primary" id="ad">📚 ${t('add')}</button></div>
+    <div class="row"><input class="inp grow" id="q" placeholder="${t('search')}"><button class="btn" id="qm" title="voice search">🗣️</button><button class="btn" id="sc">📷</button><button class="btn" id="bxs">📦</button><button class="btn" id="vc">🎤</button><button class="btn" id="mm" title="memo">🧾</button><button class="btn" id="pr" title="price update">💲</button><button class="btn primary" id="ad">📚 ${t('add')}</button></div>
     <div class="chips" style="margin-top:10px">${[['all', 'filterAll'], ['low', 'filterLow'], ['out', 'filterOut'], ['exp', 'filterExp']].map(([k, l]) => `<button class="chip ${f === k ? 'on' : ''}" data-f="${k}">${t(l)}</button>`).join('')}</div></div>
     <div class="card" id="plist"></div>`;
   $('#q', root).oninput = (e) => { q = e.target.value.toLowerCase().trim(); draw(); };
-  if (isOwner()) { $('#ad', root).onclick = () => addMedicineFlow(draw); $('#sc', root).onclick = () => scanToStock(draw); $('#bxs', root).onclick = () => import('./livescan.js').then((m) => m.liveScanFlow(draw)); $('#vc', root).onclick = () => import('./voice.js').then((m) => m.voiceFlow(draw)); $('#pr', root).onclick = () => import('./priceupdate.js').then((m) => m.priceUpdateFlow(draw)); } else { $('#vc', root).remove(); $('#pr', root).remove(); $('#ad', root).remove(); $('#sc', root).remove(); $('#bxs', root).remove(); }
+  $('#qm', root).onclick = async () => { try { const { listen } = await import('./voice.js'); const tx = await listen(S.ui.voiceLang || 'bn-BD'); if (tx) { const { matchOwnWord } = await import('./shelf.js'); const p = matchOwnWord(tx.split(/\s+/)[0]); const v = p ? p.name : tx; $('#q', root).value = v; q = v.toLowerCase(); draw(); } } catch (e) { toast(String(e.message || e), true); } };
+  if (isOwner()) { $('#ad', root).onclick = () => addMedicineFlow(draw); $('#sc', root).onclick = () => scanToStock(draw); $('#bxs', root).onclick = () => import('./livescan.js').then((m) => m.liveScanFlow(draw)); $('#mm', root).onclick = () => import('./memo.js').then((m) => m.memoFlow(draw)); $('#vc', root).onclick = () => import('./voice.js').then((m) => m.voiceFlow(draw)); $('#pr', root).onclick = () => import('./priceupdate.js').then((m) => m.priceUpdateFlow(draw)); } else { $('#vc', root).remove(); $('#mm', root).remove(); $('#pr', root).remove(); $('#ad', root).remove(); $('#sc', root).remove(); $('#bxs', root).remove(); }
   $$('.chip', root).forEach((c) => (c.onclick = () => { f = c.dataset.f; $$('.chip', root).forEach((x) => x.classList.toggle('on', x === c)); draw(); }));
   draw();
 }
@@ -263,7 +275,7 @@ export function addToCart(p, qty = 1, unit = 'pcs') {
   if (have <= 0) { toast(`${p.name}: ${t('outOfStock')}`, true); return false; }
   if (wantPieces > have) { toast(`${p.name}: ${t('onlyLeft')} ${fmtStock(p)}`, true); return false; }
   if (ex) ex.qty += qty;
-  else cartState.items.push({ pid: p.id, name: p.name, qty, unit, per, price: unitPrice(p, cartState.type, unit), buy: p.buy || 0 });
+  else cartState.items.push({ pid: p.id, name: p.name, qty, unit, per, price: unitPrice(p, cartState.type, unit), buy: p.buy || 0, dose: p.dose || '', kind: kindOf(p) });
   return true;
 }
 
@@ -282,8 +294,8 @@ export function posPage(root) {
     return { sub, disc, total: sub - disc, pct, pBal, rp };
   };
   const drawProducts = () => {
-    const list = S.products.filter((p) => !q || (p.name + ' ' + (p.generic || '') + ' ' + (p.barcode || '')).toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 60);
-    $('#pg', root).innerHTML = list.length ? list.map((p) => `<button class="pcard" data-id="${p.id}"><div class="n">${esc(p.name)}</div><div class="g">${esc(p.generic || '')}</div>
+    const list = S.products.filter((p) => !q || (p.name + ' ' + (p.generic || '') + ' ' + (p.barcode || '') + ' ' + (p.shelf || '')).toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 60);
+    $('#pg', root).innerHTML = list.length ? list.map((p) => `<button class="pcard" data-id="${p.id}"><div class="n">${esc(p.name)}</div><div class="g">${esc(p.generic || '')}</div>${p.shelf ? `<div class="g">📍 ${esc(p.shelf)}</div>` : ''}
       <div class="p">${M(unitPrice(p, C.type, 'pcs'))}<small> /${t('pcs')}</small></div>${perOf(p) > 1 ? `<div class="p" style="font-size:.85em">${M(unitPrice(p, C.type, 'box'))}<small> /${t('box')}</small></div>` : ''}<div class="st ${isOut(p) ? 'bad' : isLow(p) ? 'warn' : 'mut'}">${t('stockQty')}: ${fmtStock(p)}</div>${perOf(p) > 1 ? `<span class="btn sm" data-box="${p.id}" style="margin-top:6px">${t('addBox')}</span>` : ''}</button>`).join('') : `<div class="empty">${t('noResult')}</div>`;
     $$('#pg .pcard', root).forEach((b) => (b.onclick = (e) => {
       const p = S.products.find((x) => x.id == b.dataset.id);
@@ -300,8 +312,10 @@ export function posPage(root) {
     $('#cart', root).innerHTML = `
       ${C.items.length ? C.items.map((i, idx) => `<div class="cartrow"><div class="row sp"><span class="nm">${esc(i.name)}</span><button class="btn sm danger" data-rm="${idx}">✕</button></div>
         ${(() => { const p = S.products.find((x) => x.id === i.pid); return p && perOf(p) > 1 ? `<div class="row" style="margin-top:6px"><div class="seg"><button data-u="${idx}:pcs" class="${i.unit === 'pcs' ? 'on' : ''}">${t('pcs')}</button><button data-u="${idx}:box" class="${i.unit === 'box' ? 'on' : ''}">${t('box')} (${perOf(p)})</button></div></div><div class="mut" style="font-size:.8em;margin-top:4px">${t('perBoxPrice')}: ${M(unitPrice(p, C.type, 'box'))} • ${t('perPcsPrice')}: ${M(unitPrice(p, C.type, 'pcs'))}</div>` : ''; })()}
+        <input class="inp" data-dose="${idx}" value="${esc(i.dose || '')}" placeholder="💊 ${tx2('ডোজ (রসিদে ছাপা হবে)', 'Dose (printed on bill)')}" style="margin-top:6px;font-size:13px">
         <div class="row sp" style="margin-top:6px"><div class="qty"><button data-m="${idx}">−</button><input data-q="${idx}" type="number" value="${i.qty}" inputmode="numeric"><button data-p="${idx}">+</button></div>
         <span>${t(i.unit === 'box' ? 'box' : 'pcs')} ×</span><input class="inp price-in" data-pr="${idx}" type="number" step="any" value="${i.price}"><b>${M(i.qty * i.price)}</b></div></div>`).join('') : `<div class="empty"><div class="e">🛒</div>${t('emptyCart')}</div>`}
+      ${warningHTML(C.items)}
       <div class="totals" style="margin-top:10px">
         <div class="tr"><span>${t('subtotal')}</span><b>${M(sub)}</b></div>
         <div class="tr"><span>${t('discount')}</span><input class="inp price-in" id="disc" type="number" step="any" value="${C.discount}" placeholder="0"></div>
@@ -333,6 +347,7 @@ export function posPage(root) {
       if (target.qty > maxQ) { target.qty = maxQ; toast(`${t('onlyLeft')} ${fmtStock(p)}`, true); }
       drawCart();
     }));
+    $$('[data-dose]', c).forEach((b) => (b.oninput = () => { C.items[+b.dataset.dose].dose = b.value; }));
     $$('[data-pr]', c).forEach((b) => (b.onchange = () => { C.items[+b.dataset.pr].price = num(b.value); drawCart(); }));
     const dEl = $('#disc', c); if (dEl) dEl.onchange = () => { C.discount = dEl.value; drawCart(); };
     const pcEl = $('#pct', c); if (pcEl) pcEl.onchange = () => { C.pct = pcEl.value; drawCart(); };
@@ -346,10 +361,11 @@ export function posPage(root) {
     $('#clr', c).onclick = () => { Object.assign(C, { items: [], customerId: null, patient: '', discount: '', pct: '', redeem: '', paid: '', walkName: '', walkPhone: '' }); drawCart(); };
     const finish = async (print) => {
       try {
-        const sale = await completeSale({ items: C.items, type: C.type, customer: customer(), patientName: C.patient, discount: disc, redeem: rp, paid: C.paid, walkName: C.walkName, walkPhone: C.walkPhone });
+        const ctrl = await askCtrl(C.items, C.patient); if (ctrl === false) return;
+        const sale = await completeSale({ items: C.items, type: C.type, customer: customer(), patientName: C.patient, discount: disc, redeem: rp, paid: C.paid, walkName: C.walkName, walkPhone: C.walkPhone, ctrl });
         Object.assign(C, { items: [], customerId: null, patient: '', discount: '', pct: '', redeem: '', paid: '', walkName: '', walkPhone: '' });
         drawCart(); drawProducts();
-        toast(t('saved'));
+        toast(t('saved')); afterSale(sale);
         showInvoice(sale, print);
       } catch (e) { toast(e.message === 'needCustomer' ? t('selectCustomer') : String(e.message), true); }
     };
@@ -358,7 +374,7 @@ export function posPage(root) {
   };
   root.innerHTML = `<div class="pos"><div>
       <div class="card"><div class="row sp"><div class="seg"><button data-t="retail" class="${C.type === 'retail' ? 'on' : ''}">${t('retail')}</button><button data-t="wholesale" class="${C.type === 'wholesale' ? 'on' : ''}">${t('wholesale')}</button></div><button class="btn primary" id="sc">📷 ${t('scan')}</button></div>
-      <input class="inp" id="q" style="margin-top:10px" placeholder="${t('search')}"></div>
+      <div class="row" style="margin-top:10px"><input class="inp grow" id="q" placeholder="${t('search')}"><button class="btn" id="pmic" title="voice">🎤</button><button class="btn" id="rep">↻ ${tx2('আগের বিল', 'Repeat')}</button></div></div>
       <div class="card"><div class="pgrid" id="pg"></div></div></div>
       <div class="card cartcard"><h3>🧾 ${t('cart')}</h3><div id="cart"></div></div></div>`;
   $$('[data-t]', root).forEach((b) => (b.onclick = () => {
@@ -377,6 +393,15 @@ export function posPage(root) {
     if (p) { if (addToCart(p)) { drawCart(); api.flash(`✔ ${p.name}`); } }
     else { api.flash(t('noResult')); toast(`${code}: ${t('noResult')}`, true); }
   }, { continuous: true });
+  $('#pmic', root).onclick = () => import('./voice.js').then((m) => m.voiceSell((p, qty, unit) => addToCart(p, qty, unit), () => { drawCart(); drawProducts(); }));
+  $('#rep', root).onclick = () => {
+    const cu = customer();
+    const list = S.sales.filter((s) => !cu || s.customerId === cu.id).slice(-8).reverse();
+    if (!list.length) return toast(t('noData'), true);
+    modal(`<h2>↻ ${tx2('কোন বিল আবার তুলবেন?', 'Repeat which bill?')}</h2>${list.map((s, i) => `<div class="li" data-i="${i}" style="cursor:pointer"><div class="grow"><div class="t">${esc(s.customerName || t('walkIn'))} • ${M(s.total)}</div><div class="s">${fmtDate(s.date)} • ${s.items.map((x) => esc(x.name)).join(', ').slice(0, 90)}</div></div><span>›</span></div>`).join('')}`, ({ el, close }) => {
+      $$('[data-i]', el).forEach((r) => (r.onclick = () => { const s = list[+r.dataset.i]; let n = 0; if (s.customerId && !C.customerId) C.customerId = s.customerId; s.items.forEach((it) => { const p = S.products.find((x) => x.id === it.pid); if (p && addToCart(p, it.qty, it.unit || 'pcs')) n++; }); close(); drawCart(); toast(`${n}/${s.items.length} ${tx2('টি ওষুধ উঠেছে', 'items added')}`); }));
+    });
+  };
   drawProducts(); drawCart();
 }
 
@@ -436,13 +461,14 @@ export function customerForm(c = {}, after) {
     <div><label class="f">${t('type')}</label><select class="inp" id="ty"><option value="retail" ${c.type !== 'wholesale' ? 'selected' : ''}>${t('retail')}</option><option value="wholesale" ${c.type === 'wholesale' ? 'selected' : ''}>${t('wholesale')}</option></select></div>
     <div class="full"><label class="f">${t('address')}</label><input class="inp" id="a" value="${esc(c.address || '')}"></div>
     <div class="full"><label class="f">${t('custDisc')}</label><input class="inp" id="dp" type="number" step="any" value="${c.discPct ?? ''}" inputmode="decimal"></div>
+    <div class="full"><label class="f">🎂 ${tx2('জন্মদিন', 'Birthday')}</label><input class="inp" id="bd" type="date" value="${esc(c.birthday || '')}"></div>
     <div class="full"><label class="f">${t('openingDue')}</label><input class="inp" id="o" type="number" step="any" value="${c.opening ?? ''}"></div></div>
     <div class="row" style="margin-top:14px">${c.id ? `<button class="btn danger" id="dl">🗑</button>` : ''}<button class="btn grow" id="cx">${t('cancel')}</button><button class="btn primary grow" id="sv">${t('save')}</button></div>`, ({ el, close }) => {
     $('#cx', el).onclick = close;
     if (c.id) $('#dl', el).onclick = async () => { if (await confirmBox(t('confirmDelete'))) { await (await import('./store.js')).deleteCustomer(c.id); close(); after && after(); } };
     $('#sv', el).onclick = async () => {
       const name = $('#n', el).value.trim(); if (!name) return toast(t('fillAll'), true);
-      const row = await saveCustomer({ ...c, name, phone: $('#p', el).value.trim(), address: $('#a', el).value.trim(), type: $('#ty', el).value, opening: num($('#o', el).value), discPct: num($('#dp', el).value) });
+      const row = await saveCustomer({ ...c, name, phone: $('#p', el).value.trim(), address: $('#a', el).value.trim(), type: $('#ty', el).value, opening: num($('#o', el).value), discPct: num($('#dp', el).value), birthday: $('#bd', el).value });
       close(); toast(t('saved')); after && after(row);
     };
   });

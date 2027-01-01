@@ -1,6 +1,7 @@
 // Five A4 invoice designs. Content: shop header, customer name/phone, medicine list with prices, totals.
 import { t } from './i18n.js';
 import { esc, money, fmtDT, unitTxt } from './print.js';
+import { payText, qrSvgUri } from './qr.js';
 
 export const A4_STYLES = [
   { id: 'emerald', name: 'Emerald', a: '#0f766e', b: '#ecfdf5' },
@@ -25,7 +26,7 @@ export function invoiceA4Body(sale, shop, forImage = true, style = 'emerald') {
 
   const rowsGeneric = (o) => items.map((i, n) => `<tr style="${o.rowBg ? (n % 2 ? `background:${o.rowBg};` : '') : ''}">
     <td style="${o.td}width:34px;color:${o.muted}">${n + 1}</td>
-    <td style="${o.td}font-weight:700">${esc(i.name)}</td>
+    <td style="${o.td}font-weight:700">${esc(i.name)}${i.dose ? `<div style="font-weight:400;font-size:12px;color:#475569;margin-top:2px">💊 ${esc(i.dose)}</div>` : ''}</td>
     <td style="${o.td}text-align:right;white-space:nowrap">${i.qty} ${unitTxt(i)}</td>
     <td style="${o.td}text-align:right">${M(i.price)}</td>
     <td style="${o.td}text-align:right;font-weight:700">${M(i.qty * i.price)}</td></tr>`).join('');
@@ -37,7 +38,8 @@ export function invoiceA4Body(sale, shop, forImage = true, style = 'emerald') {
     ${sale.pointsEarned || sale.pointsUsed ? `<div style="display:flex;justify-content:space-between;padding:4px 0;font-size:13px;color:#64748b"><span>⭐ ${t('points')}</span><span>${sale.pointsUsed ? '−' + sale.pointsUsed + ' ' : ''}${sale.pointsEarned ? '+' + sale.pointsEarned + ' ' : ''}(${t('pointsBal')}: ${sale.pointsBal})</span></div>` : ''}
     <div style="display:flex;justify-content:space-between;padding:6px 0"><span>${t('pay')}</span><b>${M(sale.paid)}</b></div>
     ${due ? `<div style="display:flex;justify-content:space-between;padding:6px 0;color:#dc2626;font-weight:800"><span>${t('dueAmt')}</span><span>${M(sale.due)}</span></div>` : ''}</div></div>`;
-  const footer = (c) => `<div style="position:absolute;left:44px;right:44px;bottom:30px;text-align:center;color:${c};font-size:13px;border-top:1px dashed #cbd5e1;padding-top:10px">${esc(shop.footer || t('thanks'))}</div>`;
+  const qrBox = payText(shop) ? `<div style="position:absolute;right:44px;bottom:78px;text-align:center;font-size:11px;color:#475569"><img src="${qrSvgUri(payText(shop))}" style="width:92px;height:92px"><br>${esc(payText(shop))}</div>` : '';
+  const footer = (c) => `${qrBox}<div style="position:absolute;left:44px;right:44px;bottom:30px;text-align:center;color:${c};font-size:13px;border-top:1px dashed #cbd5e1;padding-top:10px">${esc(shop.footer || t('thanks'))}</div>`;
   const invMeta = (c) => `<div style="color:${c}">${t('billNo')}: <b>${esc(sale.invoiceNo)}</b></div><div style="color:${c}">${t('date')}: <b>${fmtDT(sale.date)}</b></div>`;
   const custLine = (lc) => `<div style="font-size:20px;font-weight:800">${esc(cust)}</div>${sale.customerPhone ? `<div style="margin-top:2px;color:${lc}">📞 ${esc(sale.customerPhone)}</div>` : ''}${sale.patientName ? `<div style="color:${lc}">${t('patient')}: ${esc(sale.patientName)}</div>` : ''}`;
   const tdBase = 'padding:11px 10px;font-size:14.5px;';

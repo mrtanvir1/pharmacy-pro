@@ -1,6 +1,7 @@
 // Thermal receipt (58mm / 80mm) and A4 report printing.
 import { Capacitor } from '@capacitor/core';
 import { t } from './i18n.js';
+import { payText, qrSvgUri } from './qr.js';
 
 export const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -20,7 +21,7 @@ export function receiptHTML(sale, shop, paper = '80') {
   const rows = sale.items
     .map(
       (i) => `<tr><td class="n">${esc(i.name)}</td></tr>
-      <tr><td class="q">${i.qty} ${unitTxt(i)} × ${money(i.price, cur)}<span class="r">${money(i.qty * i.price, cur)}</span></td></tr>`
+      <tr><td class="q">${i.qty} ${unitTxt(i)} × ${money(i.price, cur)}<span class="r">${money(i.qty * i.price, cur)}</span></td></tr>${i.dose ? `<tr><td class="q" style="font-size:.9em">💊 ${esc(i.dose)}</td></tr>` : ''}`
     )
     .join('');
   const line = (l, v, b) => `<div class="l${b ? ' b' : ''}"><span>${l}</span><span>${v}</span></div>`;
@@ -62,10 +63,12 @@ ${line(t('pay'), money(sale.paid, cur))}
 ${sale.due > 0 ? line(t('dueAmt'), money(sale.due, cur), true) : ''}
 ${sale.change > 0 ? line(t('change'), money(sale.change, cur)) : ''}
 <hr>
+${payText(shop) ? `<div class="c s"><img src="${qrSvgi(shop)}" style="width:${paper === '58' ? 80 : 100}px;height:auto"><br>${esc(payText(shop))}</div><hr>` : ''}
 <div class="c s">${esc(shop.footer || t('thanks'))}</div>
 </div></body></html>`;
 }
 
+const qrSvgi = (shop) => qrSvgUri(payText(shop));
 export const unitTxt = (i) => (i.unit === 'box' ? t('box') : t('pcs'));
 
 export function a4HTML(title, bodyHTML) {
@@ -116,7 +119,7 @@ export function receiptText(sale, shop) {
   if (sale.customerName) L.push(`${t('customer')}: ${sale.customerName}`);
   if (sale.customerPhone) L.push(`${t('phone')}: ${sale.customerPhone}`);
   L.push('------------------------');
-  sale.items.forEach((i) => L.push(`${i.name}\n  ${i.qty} ${unitTxt(i)} x ${i.price} = ${money(i.qty * i.price, cur)}`));
+  sale.items.forEach((i) => L.push(`${i.name}\n  ${i.qty} ${unitTxt(i)} x ${i.price} = ${money(i.qty * i.price, cur)}${i.dose ? '\n  ' + i.dose : ''}`));
   L.push('------------------------');
   L.push(`${t('total')}: ${money(sale.total, cur)}`);
   L.push(`${t('pay')}: ${money(sale.paid, cur)}`);

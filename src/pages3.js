@@ -19,7 +19,7 @@ const dsel = (arr, v, label) => arr.map((x) => `<option value="${x.id}" ${x.id =
 
 /* ================= MORE (menu) ================= */
 export function morePage(root) {
-  const tiles = [['rx', '📝'], ['expiry', '⏰'], ['order', '📋'], ['buy', '🚚'], ['returns', '↩️'], ['cash', '🧮'], ['report', '📊'], ['theme', '🎨'], ['labels', '🏷️'], ['start', '🏪'], ['settings', '⚙️']].filter(([k]) => pageAllowed(k));
+  const tiles = [['rx', '📝'], ['expiry', '⏰'], ['order', '📋'], ['buy', '🚚'], ['returns', '↩️'], ['cash', '🧮'], ['report', '📊'], ['theme', '🎨'], ['brief', '🌅'], ['shelf', '📍'], ['reorder', '🛒'], ['slow', '🐢'], ['profit', '📈'], ['compare', '🆚'], ['refill', '💊'], ['greet', '🎂'], ['ctrl', '⛔'], ['labels', '🏷️'], ['start', '🏪'], ['settings', '⚙️']].filter(([k]) => pageAllowed(k));
   root.innerHTML = `<div class="qa">${tiles.map(([k, e]) => `<button data-go="${k}"><span class="e">${e}</span>${t(k)}</button>`).join('')}
     ${lockEnabled() ? `<button id="lk"><span class="e">🔒</span>${t('lockNow')}</button>` : ''}</div>`;
   $$('[data-go]', root).forEach((b) => (b.onclick = () => go(b.dataset.go)));

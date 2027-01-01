@@ -103,7 +103,7 @@ export async function commitVoice(r, m) {
   else if (isNew) p.expiry = p.expiry || '';
   if (r.mfg) p.mfg = r.mfg;
   const saved = await saveProduct(p);
-  return { id: saved.id || p.id, prev, isNew, name: p.name, add, per, exp: r.exp, mfg: r.mfg, noPrice: !(Number(p.retail) > 0), priced, catPrice: !priced && !!catP && Number(p.retail) > 0, fromCatalog: !!m.row, own: !!m.own };
+  return { shelf: p.shelf || '', id: saved.id || p.id, prev, isNew, name: p.name, add, per, exp: r.exp, mfg: r.mfg, noPrice: !(Number(p.retail) > 0), priced, catPrice: !priced && !!catP && Number(p.retail) > 0, fromCatalog: !!m.row, own: !!m.own };
 }
 
 const fmtD = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
@@ -138,7 +138,7 @@ export function voiceFlow(afterSave) {
     };
     const drawLog = () => {
       $('#st', el).disabled = !ids.size;
-      vl.innerHTML = log.slice(0, 5).map((l, i) => `<div class="li"><div class="grow"><b>${esc(l.name)}</b> <span class="mut">+${l.add}${l.exp ? ' • ' + fmtD(l.exp) : ''}${l.mfg ? ' • mfg ' + fmtD(l.mfg) : ''}</span>
+      vl.innerHTML = log.slice(0, 5).map((l, i) => `<div class="li"><div class="grow"><b>${esc(l.name)}</b> ${l.shelf ? `<span class="shelftag">📍 ${esc(l.shelf)}</span>` : ''} <span class="mut">+${l.add}${l.exp ? ' • ' + fmtD(l.exp) : ''}${l.mfg ? ' • mfg ' + fmtD(l.mfg) : ''}</span>
         <div class="s">${l.isNew ? (l.fromCatalog ? '📚 ' + tx('ক্যাটালগ থেকে নতুন', 'new from catalog') : '🆕 ' + tx('নতুন (নিজের নামে)', 'new (as spoken)')) : tx('আগের ওষুধে স্টক যোগ', 'added to existing')}${l.noPrice ? ' • ⚠️ ' + tx('দাম নেই', 'no price') : l.catPrice ? ' • ' + tx('ক্যাটালগের দাম', 'catalog price') : ''}</div></div>
         <button class="btn sm" data-ed="${i}">✏️</button><button class="btn sm danger" data-un="${i}">↩</button></div>`).join('');
       $$('[data-un]', vl).forEach((b) => (b.onclick = async () => { const l = log[+b.dataset.un]; log.splice(+b.dataset.un, 1); if (l.isNew) await deleteProduct(l.id); else await saveProduct(l.prev); ids.delete(l.id); drawLog(); afterSave && afterSave(); toast(tx('ফেরত নেওয়া হয়েছে', 'Undone')); }));
@@ -168,4 +168,34 @@ export function voiceFlow(afterSave) {
     $('#cl', el).onclick = () => close();
     $('#st', el).onclick = () => { close(); window.__flash = [...ids]; window.__go && window.__go('stock'); };
   });
+}
+
+/** speak a sale: "নাপা ২ পাতা সার্জেল ১ বক্স" → cart */
+export async function voiceSell(addFn, done) {
+  const { normalize } = await import('./voiceparse.js');
+  const { matchOwnWord } = await import('./shelf.js');
+  let text;
+  try { text = await listen(S.ui.voiceLang || 'bn-BD'); } catch (e) { return toast(String(e.message) === 'no-speech-service' ? tx('ভয়েস সার্ভিস পাওয়া যায়নি', 'No speech service') : String(e.message || e), true); }
+  if (!text) return;
+  const tk = normalize(text), groups = []; let cur = [];
+  const skip = new Set(['এবং', 'আর', 'ও', 'টা', 'টি', 'দিন', 'দাও', 'দিন।', 'and', 'give', 'me']);
+  const UNIT = { পিস: 'pcs', pcs: 'pcs', piece: 'pcs', pieces: 'pcs', পাতা: 'strip', strip: 'strip', strips: 'strip', পাতার: 'strip', বক্স: 'box', বাক্স: 'box', box: 'box', boxes: 'box', কার্টন: 'box' };
+  for (let i = 0; i < tk.length; i++) {
+    const w = tk[i];
+    if (/^\d+(\.\d+)?$/.test(w)) { let u = 'pcs'; if (UNIT[tk[i + 1]]) { u = UNIT[tk[i + 1]]; i++; } if (cur.length) groups.push({ words: cur, qty: Number(w), u }); cur = []; }
+    else if (!skip.has(w) && !UNIT[w]) cur.push(w);
+  }
+  if (cur.length) groups.push({ words: cur, qty: 1, u: 'pcs' });
+  const got = [], miss = [];
+  for (const g of groups) {
+    const p = matchOwnWord(g.words.join(' ')) || matchOwnWord(g.words[0]);
+    if (!p) { miss.push(g.words.join(' ')); continue; }
+    const per = Math.max(1, Number(p.perBox) || 1);
+    let qty = g.qty, unit = g.u;
+    if (unit === 'strip') { qty = g.qty * (Number(p.strip) || 10); unit = 'pcs'; }
+    if (unit === 'box' && per <= 1) unit = 'pcs';
+    if (addFn(p, qty, unit)) got.push(`${p.name} ×${g.qty}`);
+  }
+  done && done();
+  toast((got.length ? '✅ ' + got.join(', ') : '') + (miss.length ? ' • ' + tx('পাইনি: ', 'not found: ') + miss.join(', ') : ''), !got.length);
 }

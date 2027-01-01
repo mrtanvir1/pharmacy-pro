@@ -10,6 +10,9 @@ import { dashboard, stockPage, posPage, duePage, productForm } from './pages1.js
 import { rxPage, reportPage, settingsPage } from './pages2.js';
 import { morePage, expiryPage, orderPage, buyPage, returnsPage, cashPage } from './pages3.js';
 import { themePage } from './theme.js';
+import { shelfPage } from './shelf.js';
+import { reorderPage, slowPage, comparePage, profitPage, briefPage } from './smart.js';
+import { refillPage, greetPage, ctrlPage, initNightly, setupNightly } from './care.js';
 import { labelsPage } from './labels.js';
 import { startPage } from './start.js';
 import { needLock, lockScreen, pageAllowed } from './staff.js';
@@ -19,9 +22,9 @@ import { Capacitor } from '@capacitor/core';
 const ALL_PAGES = [
   ['dash', '🏠', dashboard], ['pos', '🛒', posPage], ['stock', '💊', stockPage], ['due', '📒', duePage], ['more', '🧩', morePage],
   ['rx', '📝', rxPage], ['expiry', '⏰', expiryPage], ['order', '📋', orderPage], ['buy', '🚚', buyPage], ['returns', '↩️', returnsPage],
-  ['cash', '🧮', cashPage], ['report', '📊', reportPage], ['theme', '🎨', themePage], ['labels', '🏷️', labelsPage], ['start', '🏪', startPage], ['settings', '⚙️', settingsPage],
+  ['cash', '🧮', cashPage], ['report', '📊', reportPage], ['theme', '🎨', themePage], ['shelf', '📍', shelfPage], ['brief', '🌅', briefPage], ['reorder', '🛒', reorderPage], ['slow', '🐢', slowPage], ['compare', '🆚', comparePage], ['profit', '📈', profitPage], ['refill', '💊', refillPage], ['greet', '🎂', greetPage], ['ctrl', '⛔', ctrlPage], ['labels', '🏷️', labelsPage], ['start', '🏪', startPage], ['settings', '⚙️', settingsPage],
 ];
-const SIDE_HIDE = ['more'];
+const SIDE_HIDE = ['more', 'reorder', 'slow', 'compare', 'refill', 'greet', 'ctrl', 'labels', 'start', 'theme'];
 const MOBILE = ['dash', 'pos', 'stock', 'due', 'more'];
 const pages = () => ALL_PAGES.filter(([k]) => pageAllowed(k));
 let cur = 'dash';
@@ -61,7 +64,7 @@ async function setupBack() {
   });
 }
 setupBack();
-initFx();
+initFx(); initNightly(); setTimeout(setupNightly, 6000);
 window.__go = go;
 export const render = () => shell();
 

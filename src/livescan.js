@@ -114,7 +114,7 @@ export function liveScanFlow(afterSave) {
     log.unshift({ id: saved.id || p.id, prev, isNew, name: p.name, add, exp, noPrice, per });
     drawLog(); afterSave && afterSave(saved);
     E = fresh();
-    drawHud(`✅ ${esc(p.name)} +${per >= 1 ? per : 1} ${t('pcsWord')}<br><small>${t('liveNext')}</small>`);
+    drawHud(`✅ ${esc(p.name)} ${p.shelf ? '📍 ' + esc(p.shelf) : ''} +${per >= 1 ? per : 1} ${t('pcsWord')}<br><small>${t('liveNext')}</small>`);
     setTimeout(() => { if (!closed) drawHud(); }, 2600);
   };
   const drawLog = () => {

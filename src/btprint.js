@@ -1,5 +1,6 @@
 // Direct Bluetooth (Classic SPP) ESC/POS thermal printing for the Android app.
 // The receipt is drawn as an image first, so Bangla text prints correctly on any printer.
+import { payText, qrDraw } from './qr.js';
 import { Capacitor } from '@capacitor/core';
 import { t } from './i18n.js';
 import { money } from './print.js';
@@ -81,6 +82,7 @@ export function drawReceipt(sale, shop, paper = '80') {
   rule();
   sale.items.forEach((i) => {
     text(i.name, { bold: true });
+    if (i.dose) text('  ' + i.dose, { size: fs - 4 });
     row(`${i.qty} ${i.unit === 'box' ? t('box') : t('pcs')} × ${money(i.price, cur)}`, money(i.qty * i.price, cur));
   });
   rule();
@@ -92,11 +94,12 @@ export function drawReceipt(sale, shop, paper = '80') {
   if (sale.due > 0) row(t('dueAmt'), money(sale.due, cur), { bold: true });
   if (sale.change > 0) row(t('change'), money(sale.change, cur));
   rule();
+  if (payText(shop)) { ops.push({ k: 'q', s: 130, txt: payText(shop) }); text(payText(shop), { size: fs - 6, align: 'center' }); }
   text(shop.footer || t('thanks'), { size: fs - 2, align: 'center' });
   gap(10);
 
   const lh = (sz) => Math.round(sz * 1.35);
-  const H = ops.reduce((a, o) => a + (o.k === 'h' ? 12 : o.k === 'g' ? o.h : o.k === 'i' ? o.h + 6 : lh(o.sz)), 0) + 8;
+  const H = ops.reduce((a, o) => a + (o.k === 'q' ? o.s + 6 : o.k === 'h' ? 12 : o.k === 'g' ? o.h : o.k === 'i' ? o.h + 6 : lh(o.sz)), 0) + 8;
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const c = cv.getContext('2d');
@@ -106,6 +109,7 @@ export function drawReceipt(sale, shop, paper = '80') {
   for (const o of ops) {
     if (o.k === 'h') { c.fillRect(pad, y + 5, W - pad * 2, 2); y += 12; continue; }
     if (o.k === 'g') { y += o.h; continue; }
+    if (o.k === 'q') { qrDraw(c, o.txt, Math.round((W - o.s) / 2), y, o.s); c.fillStyle = '#000'; y += o.s + 6; continue; }
     if (o.k === 'i') { c.drawImage(o.img, Math.round((W - o.w) / 2), y, o.w, o.h); y += o.h + 6; continue; }
     c.font = font(o.sz, o.bold);
     if (o.k === 't') {
