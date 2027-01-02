@@ -154,6 +154,7 @@ export function profitPage(root) {
 export async function briefItems() {
   const care = await import('./care.js');
   const items = [];
+  const fm = await import('./finder.js'); const mc = fm.missingCount(); if (mc) items.push({ e: '❌', k: 'missing', t: tx(`${mc} টি ওষুধ স্টকে নেই / কাস্টমার চেয়েছিল`, `${mc} medicines missing / requested`), s: tx('দ্রুত স্টকে আনুন', 'restock quickly') });
   const ro = reorderList(num(S.ui.coverDays) || 14).length; if (ro) items.push({ e: '🛒', k: 'reorder', t: tx(`${ro} টি ওষুধ অর্ডার করতে হবে`, `${ro} medicines to reorder`), s: tx('গতি দেখে হিসাব করা', 'based on sales speed') });
   const ex = S.products.filter((p) => stk(p) > 0 && p.expiry && new Date(p.expiry) <= new Date(Date.now() + 60 * DAY)).length; if (ex) items.push({ e: '⏰', k: 'expiry', t: tx(`${ex} টি ওষুধের মেয়াদ ৬০ দিনের মধ্যে`, `${ex} medicines expire within 60 days`), s: tx('আগে বিক্রি করুন', 'sell first') });
   const sl = slowList(num(S.ui.slowDays) || 60); if (sl.length) items.push({ e: '🐢', k: 'slow', t: tx(`${sl.length} টি ওষুধ আটকে আছে (${M(Math.round(sl.reduce((a, r) => a + r.value, 0)))})`, `${sl.length} slow medicines (${M(Math.round(sl.reduce((a, r) => a + r.value, 0)))})`), s: tx('ছাড় দিয়ে বের করুন', 'clear with discounts') });

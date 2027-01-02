@@ -1,5 +1,6 @@
 import { t } from './i18n.js';
 import { S, dayKey, customerBalance, totalDue, saveProduct, deleteProduct, findByBarcode, completeSale, customerPoints, dashPrefs, saveCustomer, savePayment, saveShop, saveUI, addBatch, deductBatches, refreshExpiry } from './store.js';
+import { salesStats } from './smart.js';
 import { $, $$, esc, toast, modal, confirmBox, num, fmtDate, fmtTime, catLabel, CATS, UNITS, bnDigits } from './ui.js';
 import { money, receiptHTML, printHTML, receiptText } from './print.js';
 import { openScanner } from './scan.js';
@@ -29,6 +30,7 @@ const isLow = (p) => (Number(p.stock) || 0) > 0 && (Number(p.stock) || 0) <= (Nu
 const isOut = (p) => !(Number(p.stock) > 0);
 
 /* =============== DASHBOARD =============== */
+import { missingCount as missingN } from './finder.js';
 export function dashboard(root) {
   const today = dayKey();
   const ts = S.sales.filter((s) => s.dayKey === today);
@@ -64,6 +66,8 @@ export function dashboard(root) {
         <button data-scan><span class="e">📷</span>${t('scan')}</button>
         <button data-box><span class="e">📦</span>${t('boxScan')}</button>
         <button data-voice><span class="e">🎤</span>${tx2('মুখে বলুন', 'Voice add')}</button>
+        <button data-find><span class="e">🔎</span>${tx2('দ্রুত খুঁজুন', 'Quick find')}</button>
+        <button data-go="missing"><span class="e">❌</span>${tx2('না-থাকা ওষুধ', 'Not in stock')}${missingN() ? ` <span class="badge b-bad">${missingN()}</span>` : ''}</button>
         <button data-brief><span class="e">🌅</span>${tx2('আজকের ব্রিফ', 'Today brief')}</button>
         <button data-go="rx"><span class="e">📝</span>${t('scanRx')}</button>
       </div></div>`,
@@ -82,6 +86,7 @@ export function dashboard(root) {
     ${on('quick') && P.blocks.indexOf('quick') !== 0 ? BLOCK.quick() : ''}`;
   root.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => navigate(b.dataset.go)));
   const ad = $('[data-add]', root); if (ad) ad.onclick = () => addMedicineFlow();
+  const fdb = $('[data-find]', root); if (fdb) fdb.onclick = () => import('./finder.js').then((m) => m.quickFind());
   const brb = $('[data-brief]', root); if (brb) brb.onclick = () => navigate('brief');
   const vcb = $('[data-voice]', root); if (vcb) vcb.onclick = () => import('./voice.js').then((m) => m.voiceFlow());
   const bxb = $('[data-box]', root); if (bxb) bxb.onclick = () => import('./livescan.js').then((m) => m.liveScanFlow());
@@ -231,7 +236,7 @@ export function scanToStock(afterSave) {
   });
 }
 
-function addStockForm(p, afterSave) {
+export function addStockForm(p, afterSave) {
   modal(`<h2>${esc(p.name)} ${shelfTag(p)}</h2><div class="mut">${t('stockQty')}: <b>${fmtStock(p)}</b> (${p.stock || 0} ${t('pcsWord')})</div>
     <div class="form2"><div><label class="f">${t('boxes')} ${(Number(p.perBox) || 1) > 1 ? '(×' + p.perBox + ')' : ''}</label><input class="inp" id="bx" type="number" min="0" value="0" inputmode="numeric"></div>
     <div><label class="f">${t('loosePcs')}</label><input class="inp" id="q" type="number" value="1" inputmode="numeric"></div>
@@ -291,7 +296,7 @@ export function addToCart(p, qty = 1, unit = 'pcs') {
   const ex = cartState.items.find((i) => i.pid === p.id && i.unit === unit);
   const have = Number(p.stock) || 0;
   const wantPieces = piecesInCart(p.id) + qty * per;
-  if (have <= 0) { toast(`${p.name}: ${t('outOfStock')}`, true); return false; }
+  if (have <= 0) { toast(`${p.name}: ${t('outOfStock')}`, true); import('./finder.js').then((m) => m.logWanted(p.name, p.id)); return false; }
   if (wantPieces > have) { toast(`${p.name}: ${t('onlyLeft')} ${fmtStock(p)}`, true); return false; }
   if (ex) ex.qty += qty;
   else cartState.items.push({ pid: p.id, name: p.name, qty, unit, per, price: unitPrice(p, cartState.type, unit), buy: p.buy || 0, dose: p.dose || '', kind: kindOf(p) });
@@ -312,10 +317,19 @@ export function posPage(root) {
     const disc = Math.min(num(C.discount) + (sub * pct) / 100 + pv, sub);
     return { sub, disc, total: sub - disc, pct, pBal, rp };
   };
+  const drawFav = () => {
+    const el = $('#fav', root); if (!el) return;
+    const { sold } = salesStats(60);
+    const top = S.products.filter((p) => sold.get(p.id) && Number(p.stock) > 0).sort((a, b) => sold.get(b.id) - sold.get(a.id)).slice(0, 8);
+    el.innerHTML = top.length && !q ? `<div class="mut" style="font-size:12px;margin-bottom:4px">⭐ ${tx2('বেশি বিক্রি — এক ট্যাপে যোগ', 'Top sellers — one tap')}</div><div class="chips">${top.map((p) => `<button class="chip" data-fav="${p.id}">${esc(p.name.replace(/\s*\d.*$/, ''))}</button>`).join('')}</div>` : '';
+    $$('[data-fav]', el).forEach((b) => (b.onclick = () => { const p = S.products.find((x) => x.id == b.dataset.fav); if (addToCart(p, 1, 'pcs')) drawCart(); }));
+  };
   const drawProducts = () => {
+    drawFav();
     const list = S.products.filter((p) => !q || (p.name + ' ' + (p.generic || '') + ' ' + (p.barcode || '') + ' ' + (p.shelf || '')).toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 60);
     $('#pg', root).innerHTML = list.length ? list.map((p) => `<button class="pcard" data-id="${p.id}"><div class="n">${esc(p.name)}</div><div class="g">${esc(p.generic || '')}</div>${p.shelf ? `<div class="g">📍 ${esc(p.shelf)}</div>` : ''}
-      <div class="p">${M(unitPrice(p, C.type, 'pcs'))}<small> /${t('pcs')}</small></div>${perOf(p) > 1 ? `<div class="p" style="font-size:.85em">${M(unitPrice(p, C.type, 'box'))}<small> /${t('box')}</small></div>` : ''}<div class="st ${isOut(p) ? 'bad' : isLow(p) ? 'warn' : 'mut'}">${t('stockQty')}: ${fmtStock(p)}</div>${perOf(p) > 1 ? `<span class="btn sm" data-box="${p.id}" style="margin-top:6px">${t('addBox')}</span>` : ''}</button>`).join('') : `<div class="empty">${t('noResult')}</div>`;
+      <div class="p">${M(unitPrice(p, C.type, 'pcs'))}<small> /${t('pcs')}</small></div>${perOf(p) > 1 ? `<div class="p" style="font-size:.85em">${M(unitPrice(p, C.type, 'box'))}<small> /${t('box')}</small></div>` : ''}<div class="st ${isOut(p) ? 'bad' : isLow(p) ? 'warn' : 'mut'}">${t('stockQty')}: ${fmtStock(p)}</div>${perOf(p) > 1 ? `<span class="btn sm" data-box="${p.id}" style="margin-top:6px">${t('addBox')}</span>` : ''}</button>`).join('') : `<div class="empty">${t('noResult')}${q ? `<div style="margin-top:8px"><button class="btn sm" id="nf">❌ ${tx2('স্টকে নেই — চাহিদায় লিখুন', 'Not in stock — note demand')}</button></div>` : ''}</div>`;
+    const nf = $('#nf', root); if (nf) nf.onclick = async () => { const m = await import('./finder.js'); await m.logWanted(q); toast('📝 ' + tx2('লেখা হয়েছে', 'Noted')); };
     $$('#pg .pcard', root).forEach((b) => (b.onclick = (e) => {
       const p = S.products.find((x) => x.id == b.dataset.id);
       const unit = e.target.closest('[data-box]') ? 'box' : 'pcs';
@@ -394,7 +408,7 @@ export function posPage(root) {
   root.innerHTML = `<div class="pos"><div>
       <div class="card"><div class="row sp"><div class="seg"><button data-t="retail" class="${C.type === 'retail' ? 'on' : ''}">${t('retail')}</button><button data-t="wholesale" class="${C.type === 'wholesale' ? 'on' : ''}">${t('wholesale')}</button></div><button class="btn primary" id="sc">📷 ${t('scan')}</button></div>
       <div class="row" style="margin-top:10px"><input class="inp grow" id="q" placeholder="${t('search')}"><button class="btn" id="pmic" title="voice">🎤</button><button class="btn" id="rep">↻ ${tx2('আগের বিল', 'Repeat')}</button></div></div>
-      <div class="card"><div class="pgrid" id="pg"></div></div></div>
+      <div class="card"><div id="fav" class="favrow"></div><div class="pgrid" id="pg"></div></div></div>
       <div class="card cartcard"><h3>🧾 ${t('cart')}</h3><div id="cart"></div></div></div>`;
   $$('[data-t]', root).forEach((b) => (b.onclick = () => {
     C.type = b.dataset.t;

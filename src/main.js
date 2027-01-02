@@ -1,3 +1,4 @@
+import { missingPage, quickFind } from './finder.js';
 import './style.css';
 import './fx.css';
 import './dash.css';
@@ -22,7 +23,7 @@ import { Capacitor } from '@capacitor/core';
 const ALL_PAGES = [
   ['dash', '🏠', dashboard], ['pos', '🛒', posPage], ['stock', '💊', stockPage], ['due', '📒', duePage], ['more', '🧩', morePage],
   ['rx', '📝', rxPage], ['expiry', '⏰', expiryPage], ['order', '📋', orderPage], ['buy', '🚚', buyPage], ['returns', '↩️', returnsPage],
-  ['cash', '🧮', cashPage], ['report', '📊', reportPage], ['theme', '🎨', themePage], ['shelf', '📍', shelfPage], ['brief', '🌅', briefPage], ['reorder', '🛒', reorderPage], ['slow', '🐢', slowPage], ['compare', '🆚', comparePage], ['profit', '📈', profitPage], ['refill', '💊', refillPage], ['greet', '🎂', greetPage], ['ctrl', '⛔', ctrlPage], ['labels', '🏷️', labelsPage], ['start', '🏪', startPage], ['settings', '⚙️', settingsPage],
+  ['cash', '🧮', cashPage], ['report', '📊', reportPage], ['theme', '🎨', themePage], ['shelf', '📍', shelfPage], ['brief', '🌅', briefPage], ['missing', '❌', missingPage], ['reorder', '🛒', reorderPage], ['slow', '🐢', slowPage], ['compare', '🆚', comparePage], ['profit', '📈', profitPage], ['refill', '💊', refillPage], ['greet', '🎂', greetPage], ['ctrl', '⛔', ctrlPage], ['labels', '🏷️', labelsPage], ['start', '🏪', startPage], ['settings', '⚙️', settingsPage],
 ];
 const SIDE_HIDE = ['more', 'reorder', 'slow', 'compare', 'refill', 'greet', 'ctrl', 'labels', 'start', 'theme'];
 const MOBILE = ['dash', 'pos', 'stock', 'due', 'more'];
@@ -39,10 +40,11 @@ function shell() {
     <aside class="side"><div class="brand"><div class="logo">💊</div><div><b>${esc(S.shop.shopName || t('appName'))}</b><small>${esc(S.shop.owner || '')}</small></div></div>${nav('nav-i')}</aside>
     <main class="content"><header class="top"><h1>${PAGES.find((p) => p[0] === cur)[1]} ${t(cur)}<small>${esc(S.shop.shopName || t('appName'))}</small></h1>
       <button class="tb" id="lg">${S.ui.lang === 'bn' ? 'EN' : 'বাং'}</button><button class="tb" id="st">⚙️</button></header>
-      <div class="page" id="page"></div></main>
+      <div class="page" id="page"></div></main><button class="fabfind" id="fabf" aria-label="find">🔎</button>
     <nav class="bottom">${mobile.map(([k, ic]) => `<button class="${k === cur ? 'on' : ''}" data-p="${k}"><span class="ic">${ic}</span>${t(k)}</button>`).join('')}</nav></div>`;
   $$('[data-p]', root).forEach((b) => (b.onclick = () => go(b.dataset.p)));
   $('#st', root).onclick = () => go('settings');
+  $('#fabf', root).onclick = quickFind;
   $('#lg', root).onclick = async () => { S.ui.lang = S.ui.lang === 'bn' ? 'en' : 'bn'; (await import('./store.js')).saveUI(); render(); };
   const page = $('#page', root);
   const fn = PAGES.find((p) => p[0] === cur)[2];
