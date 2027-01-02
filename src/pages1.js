@@ -100,44 +100,55 @@ export function productForm(p = {}, afterSave) {
   const sel = (arr, v, tr) => arr.map((x) => `<option value="${x}" ${v === x ? 'selected' : ''}>${tr(x)}</option>`).join('');
   modal(
     `<h2>${p.id ? t('editMedicine') : t('newMedicine')}</h2>
-    ${p.refPrice ? `<div class="badge b-warn" style="display:block;margin-bottom:8px;white-space:normal">📚 ${t('refPrice')}: ${p.refPrice} (${esc(p.packSize || '')})</div>` : ''}
-    <div class="form2">
+    ${!p.id ? `<div class="fquick"><button class="btn" id="q-box">📦 ${tx2('বক্সের ছবি', 'Box photo')}</button><button class="btn" id="q-voice">🎤 ${tx2('মুখে বলুন', 'Voice')}</button></div>` : ''}
+    <div class="fsec"><div class="fh"><span class="fnum">১</span>${tx2('ওষুধের নাম', 'Medicine name')}</div>
+      <label class="f">${tx2('নাম লিখুন', 'Name')} *</label><input class="inp" id="f-name" value="${esc(p.name || '')}" placeholder="Napa 500mg"><div class="fhint">${tx2('বক্সের গায়ে যে নাম লেখা আছে সেটাই লিখুন (সাথে mg থাকলে ভালো)', 'Write the name printed on the box (with mg if shown)')}</div>
+      <label class="f">${tx2('জেনেরিক নাম (আসল উপাদান)', 'Generic name')}</label><input class="inp" id="f-generic" value="${esc(p.generic || '')}" placeholder="Paracetamol"><div class="fhint">${tx2('না জানলে খালি রাখুন। বিকল্প ওষুধ খুঁজতে এটা কাজে লাগে।', 'Leave empty if unknown. Used to find substitutes.')}</div></div>
+    <div class="fsec"><div class="fh"><span class="fnum">২</span>${tx2('দাম', 'Price')}</div>
+      ${p.refPrice ? `<div class="fnote">📚 ${tx2('ক্যাটালগে বক্সের দাম ' + p.refPrice + ' (' + esc(p.packSize || '') + ') — সেখান থেকে পিসের দাম বসিয়ে দিয়েছি। নিজের দাম থাকলে বদলে নিন।', 'Catalog box price ' + p.refPrice + ' (' + esc(p.packSize || '') + ') — piece price filled in. Change it if yours differs.')}</div>` : ''}
+      <div class="form2"><div><label class="f">${tx2('বিক্রির দাম (১ পিস)', 'Selling price (1 piece)')} *</label><input class="inp" id="f-retail" type="number" step="any" value="${p.retail ?? ''}" inputmode="decimal" placeholder="0"><div class="fhint">${tx2('কাস্টমার ১ পিস কিনলে কত টাকা', 'Price for one piece')}</div></div>
+      <div><label class="f">${tx2('কেনা দাম (১ পিস)', 'Buying price (1 piece)')}</label><input class="inp" id="f-buy" type="number" step="any" value="${p.buy ?? ''}" inputmode="decimal" placeholder="0"><div class="fhint">${tx2('লাভ হিসাবের জন্য — না জানলে খালি', 'For profit — optional')}</div></div></div></div>
+    <div class="fsec"><div class="fh"><span class="fnum">৩</span>${tx2('এখন কতটা আছে', 'How much is in stock')}</div>
+      <div class="form2"><div class="full"><label class="f">${tx2('১ বক্সে / পাতায় কয় পিস?', 'Pieces in one box')}</label><input class="inp" id="f-perbox" type="number" min="1" value="${p.perBox || 1}" inputmode="numeric"><div class="fhint">${tx2('বক্স হিসাবে বেচেন না বা আলাদা পিস হলে ১ রাখুন', 'Keep 1 if you do not sell by box')}</div></div>
+      <div><label class="f">${tx2('কয় বক্স আছে?', 'Boxes')}</label><input class="inp" id="f-boxes" type="number" min="0" value="${stBoxes}" inputmode="numeric"></div>
+      <div><label class="f">${tx2('খোলা / আলাদা পিস?', 'Loose pieces')}</label><input class="inp" id="f-loose" type="number" min="0" step="any" value="${stLoose}" inputmode="numeric"></div></div>
+      <div class="fsum" id="f-sum"></div></div>
+    <div class="fsec"><div class="fh"><span class="fnum">৪</span>${tx2('মেয়াদ শেষের তারিখ', 'Expiry date')}</div>
+      <input class="inp" id="f-exp" type="date" value="${esc(p.expiry || '')}"><div class="chips" style="margin-top:6px"><span class="mut" style="font-size:12px;align-self:center">${tx2('তাড়াতাড়ি:', 'Quick:')}</span>${[1, 2, 3].map((y) => `<button class="chip" type="button" data-ey="${y}">+${y} ${tx2('বছর', 'yr')}</button>`).join('')}</div><div class="fhint">${tx2('বক্সের গায়ে EXP লেখা থাকে। না জানলে খালি রাখতে পারেন।', 'Printed as EXP on the box. Optional.')}</div></div>
+    <div class="fsec"><div class="fh"><span class="fnum">৫</span>📍 ${tx2('কোন তাকে রাখবেন', 'Which shelf')}</div>
+      <input class="inp" id="f-shelf" value="${esc(p.shelf || '')}" placeholder="${tx2('যেমন: ক-১', 'e.g. A-1')}">${shelfNames().length ? `<div class="chips" style="margin-top:6px">${shelfNames().map((n) => `<button class="chip" type="button" data-sh="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}<div class="fhint">${tx2('ঠিক না থাকলে খালি রাখুন। পরে "খাত" পেজ থেকে সাজাতে পারবেন।', 'Optional. You can arrange later in the Shelves page.')}</div></div>
+    <details class="adv"><summary>⚙️ ${tx2('আরও অপশন (দরকার না হলে ছেড়ে দিন)', 'More options (skip if not needed)')}</summary>
+      <div class="form2" style="margin-top:8px">
       <div class="full"><label class="f">${t('barcode')}</label><div class="row"><input class="inp grow" id="f-barcode" value="${esc(p.barcode || '')}" inputmode="numeric"><button class="btn" id="f-scan">📷</button></div></div>
-      <div class="full"><label class="f">${t('name')} *</label><input class="inp" id="f-name" value="${esc(p.name || '')}" placeholder="Napa 500mg"></div>
-      <div><label class="f">${t('generic')}</label><input class="inp" id="f-generic" value="${esc(p.generic || '')}" placeholder="Paracetamol"></div>
       <div><label class="f">${t('company')}</label><input class="inp" id="f-company" value="${esc(p.company || '')}"></div>
       <div><label class="f">${t('category')}</label><select class="inp" id="f-cat">${sel(CATS, p.category || 'tablet', catLabel)}</select></div>
       <div><label class="f">${t('unit')}</label><select class="inp" id="f-unit">${sel(UNITS, p.unit || 'pcs', t)}</select></div>
-      <div><label class="f">${t('buyPrice')}</label><input class="inp" id="f-buy" type="number" step="any" value="${p.buy ?? ''}"></div>
-      <div><label class="f">${t('retailPrice')} *</label><input class="inp" id="f-retail" type="number" step="any" value="${p.retail ?? ''}"></div>
       <div><label class="f">${t('wholesalePrice')}</label><input class="inp" id="f-whole" type="number" step="any" value="${p.wholesale ?? ''}"></div>
       <div><label class="f">${t('boxRetail')}</label><input class="inp" id="f-boxr" type="number" step="any" value="${p.boxRetail ?? ''}" placeholder="${t('autoCalc')}"></div>
       <div><label class="f">${t('boxWhole')}</label><input class="inp" id="f-boxw" type="number" step="any" value="${p.boxWhole ?? ''}" placeholder="${t('autoCalc')}"></div>
-      <div><label class="f">${t('perBox')}</label><input class="inp" id="f-perbox" type="number" min="1" value="${p.perBox || 1}" inputmode="numeric"></div>
-      <div><label class="f">${t('boxes')}</label><input class="inp" id="f-boxes" type="number" min="0" value="${stBoxes}" inputmode="numeric"></div>
-      <div><label class="f">${t('loosePcs')}</label><input class="inp" id="f-loose" type="number" min="0" step="any" value="${stLoose}" inputmode="numeric"></div>
-      <div class="full mut" id="f-sum" style="font-size:13px"></div>
-      <div><label class="f">${t('minStock')}</label><input class="inp" id="f-min" type="number" value="${p.min ?? ''}" placeholder="${S.ui.lowDefault}"></div>
-      <div><label class="f">${t('expiry')}</label><input class="inp" id="f-exp" type="date" value="${esc(p.expiry || '')}"></div>
+      <div><label class="f">${tx2('কত কমলে জানাবে (সর্বনিম্ন স্টক)', 'Low-stock alert at')}</label><input class="inp" id="f-min" type="number" value="${p.min ?? ''}" placeholder="${S.ui.lowDefault}"></div>
       <div><label class="f">${t('batchNo')}</label><input class="inp" id="f-batch" value="${esc(p.batchNo || '')}" placeholder="${t('optional')}"></div>
-      <div><label class="f">📍 ${tx2('খাত / তাক', 'Shelf')}</label><input class="inp" id="f-shelf" list="shelfs" value="${esc(p.shelf || '')}" placeholder="${tx2('যেমন: ক-১', 'e.g. A-1')}"><datalist id="shelfs">${shelfNames().map((n) => `<option value="${esc(n)}">`).join('')}</datalist></div>
       <div><label class="f">💊 ${tx2('ডোজ (রসিদে ছাপা হবে)', 'Dose (printed on bill)')}</label><input class="inp" id="f-dose" list="doses" value="${esc(p.dose || '')}" placeholder="১+০+১ খাবারের পরে"><datalist id="doses">${DOSES.map((d) => `<option value="${d}">`).join('')}</datalist></div>
       <div><label class="f">🔁 ${tx2('রিফিল (কত দিনে ফুরায়)', 'Refill days')}</label><input class="inp" id="f-refill" type="number" min="0" value="${p.refillDays || ''}" placeholder="${tx2('খালি = রিমাইন্ডার নেই', 'empty = no reminder')}"></div>
       <div><label class="f">⚠️ ${tx2('ধরন', 'Kind')}</label><select class="inp" id="f-kind"><option value="">—</option><option value="ctrl" ${p.kind === 'ctrl' ? 'selected' : ''}>${tx2('নিয়ন্ত্রিত/ঘুমের ওষুধ', 'Controlled drug')}</option><option value="abx" ${p.kind === 'abx' ? 'selected' : ''}>${tx2('অ্যান্টিবায়োটিক', 'Antibiotic')}</option></select></div>
-      <div><label class="f">${t('supplier')}</label><select class="inp" id="f-sup"><option value="">—</option>${S.suppliers.map((s) => `<option value="${s.id}" ${s.id === p.supplierId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div>
-    </div>
+      <div class="full"><label class="f">${t('supplier')}</label><select class="inp" id="f-sup"><option value="">—</option>${S.suppliers.map((s) => `<option value="${s.id}" ${s.id === p.supplierId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div>
+      </div></details>
     <div class="row" style="margin-top:14px">
       ${p.id ? `<button class="btn danger" id="f-del">🗑</button><button class="btn" id="f-sub">🔁</button>` : ''}
       <button class="btn grow" id="f-cancel">${t('cancel')}</button>
       <button class="btn primary grow" id="f-save">${t('save')}</button>
     </div>`,
     ({ el, close }) => {
+      $$('[data-ey]', el).forEach((b) => (b.onclick = () => { const d = new Date(); d.setFullYear(d.getFullYear() + +b.dataset.ey); $('#f-exp', el).value = d.toISOString().slice(0, 10); }));
+      $$('[data-sh]', el).forEach((b) => (b.onclick = () => { $('#f-shelf', el).value = b.dataset.sh; }));
+      const qb = $('#q-box', el); if (qb) qb.onclick = () => { close(); import('./livescan.js').then((m) => m.liveScanFlow(afterSave)); };
+      const qv = $('#q-voice', el); if (qv) qv.onclick = () => { close(); import('./voice.js').then((m) => m.voiceFlow(afterSave)); };
       $('#f-scan', el).onclick = () => openScanner((code) => { $('#f-barcode', el).value = code; const ex = findByBarcode(code); if (ex && ex.id !== p.id) toast(`${ex.name}`, true); });
       const calcSum = () => {
         const pb = Math.max(1, num($('#f-perbox', el).value) || 1);
         const tot = num($('#f-boxes', el).value) * pb + num($('#f-loose', el).value);
         const rp = num($('#f-retail', el).value), bp = num($('#f-buy', el).value);
-        $('#f-sum', el).textContent = `${t('totalPcs')}: ${tot}` + (pb > 1 && rp ? ` • ${t('boxPriceIs')} (${t('retail')}): ${money(rp * pb, S.shop.currency || '৳')}` : '') + (pb > 1 && bp ? ` • ${t('boxPriceIs')} (${t('buyPrice')}): ${money(bp * pb, S.shop.currency || '৳')}` : '');
+        $('#f-sum', el).innerHTML = `📦 ${tx2('মোট', 'Total')} <b>${tot}</b> ${tx2('পিস আছে', 'pieces in stock')}` + (pb > 1 && rp ? `<br>💰 ${tx2('১ বক্স বিক্রি করলে', 'One box sells for')} <b>${money(rp * pb, S.shop.currency || '৳')}</b>` : '') + (pb > 1 && bp ? ` • ${tx2('কেনা', 'cost')} ${money(bp * pb, S.shop.currency || '৳')}` : '') + (tot > 0 && rp ? `<br>🧮 ${tx2('সব মিলিয়ে বিক্রি হলে', 'All sold for')} <b>${money(tot * rp, S.shop.currency || '৳')}</b>` : '');
       };
       ['#f-perbox', '#f-boxes', '#f-loose', '#f-retail', '#f-buy'].forEach((i) => ($(i, el).oninput = calcSum));
       calcSum();
@@ -147,7 +158,8 @@ export function productForm(p = {}, afterSave) {
       $('#f-save', el).onclick = async () => {
         const name = $('#f-name', el).value.trim();
         const retail = num($('#f-retail', el).value);
-        if (!name || !retail) return toast(t('fillAll'), true);
+        if (!name) { $('#f-name', el).focus(); return toast(tx2('ওষুধের নাম লিখুন', 'Enter the medicine name'), true); }
+        if (!retail) { $('#f-retail', el).focus(); return toast(tx2('বিক্রির দাম লিখুন (১ পিসের)', 'Enter the selling price (per piece)'), true); }
         const row = {
           ...p, refPrice: undefined, packSize: undefined, batchNo: undefined, _boxes: undefined, name, barcode: $('#f-barcode', el).value.trim(), generic: $('#f-generic', el).value.trim(), company: $('#f-company', el).value.trim(),
           category: $('#f-cat', el).value, unit: $('#f-unit', el).value, buy: num($('#f-buy', el).value), retail,
@@ -174,12 +186,17 @@ export function productForm(p = {}, afterSave) {
 
 /** Search the built-in Bangladesh catalog; tap to add, or add manually. */
 export function addMedicineFlow(afterSave, barcode) {
-  modal(`<h2>📚 ${t('fromCatalog')}</h2><div class="mut" style="font-size:13px;margin-bottom:6px">${t('catalogHint')}</div>
+  modal(`<h2>➕ ${tx2('ওষুধ যোগ করুন', 'Add medicine')}</h2><div class="mut" style="font-size:13px;margin-bottom:8px">${tx2('যেকোনো একটা পদ্ধতি বেছে নিন — সবচেয়ে সহজ হলো ছবি তোলা বা মুখে বলা।', 'Pick any one way — photo or voice are the easiest.')}</div>
+    <div class="addtiles">
+      <button class="atile big" id="boxs"><span>📦</span><b>${tx2('বক্সের ছবি তুলুন', 'Photo of box')}</b><small>${tx2('নাম, মেয়াদ, দাম নিজে পড়বে — একের পর এক বক্স', 'reads name, expiry, price — box after box')}</small></button>
+      <button class="atile" id="vcx"><span>🎤</span><b>${tx2('মুখে বলুন', 'Say it')}</b><small>${tx2('নাম, দাম, কয় বক্স', 'name, price, boxes')}</small></button>
+      <button class="atile" id="bcs"><span>📷</span><b>${tx2('বারকোড স্ক্যান', 'Scan barcode')}</b><small>${tx2('বক্সের দাগ স্ক্যান', 'scan the bars')}</small></button>
+      <button class="atile" id="mmo"><span>🧾</span><b>${tx2('মেমোর ছবি', 'Supplier memo')}</b><small>${tx2('পুরো মেমো একসাথে', 'whole memo at once')}</small></button>
+      <button class="atile" id="man"><span>✍️</span><b>${tx2('নিজে লিখে', 'Type it')}</b><small>${tx2('সহজ ফর্ম', 'simple form')}</small></button>
+    </div>
+    <div class="fh" style="margin:14px 0 6px"><span class="fnum">🔎</span>${tx2('অথবা নাম লিখে খুঁজুন (৩৬ হাজার+ ওষুধ)', 'Or search by name (36,000+ medicines)')}</div>
     <input class="inp" id="cq" placeholder="${t('catalogSearch')}" autocomplete="off" autocapitalize="off">
-    <div id="cl" style="margin-top:8px;max-height:52vh;overflow:auto"><div class="empty">${t('catalogLoading')}</div></div>
-    <button class="btn primary block" id="boxs" style="margin-top:10px">📦 ${t('boxFromAdd')}</button>
-    <button class="btn block" id="vcx" style="margin-top:8px">🎤 ${tx2('মুখে বলে যোগ', 'Add by voice')}</button>
-    <button class="btn block" id="man" style="margin-top:8px">✍️ ${t('addManual')}</button>`, ({ el, close }) => {
+    <div id="cl" style="margin-top:8px;max-height:40vh;overflow:auto"><div class="empty">${t('catalogLoading')}</div></div>`, ({ el, close }) => {
     const list = $('#cl', el);
     const draw = () => {
       const q = $('#cq', el).value;
@@ -195,6 +212,8 @@ export function addMedicineFlow(afterSave, barcode) {
     $('#cq', el).focus();
     $('#boxs', el).onclick = () => { close(); import('./livescan.js').then((m) => m.liveScanFlow(afterSave)); };
     $('#vcx', el).onclick = () => { close(); import('./voice.js').then((m) => m.voiceFlow(afterSave)); };
+    $('#bcs', el).onclick = () => { close(); scanToStock(afterSave); };
+    $('#mmo', el).onclick = () => { close(); import('./memo.js').then((m) => m.memoFlow(afterSave)); };
     $('#man', el).onclick = () => { close(); productForm(barcode ? { barcode } : {}, afterSave); };
     loadCatalog().then(draw).catch(() => (list.innerHTML = `<div class="empty">${t('needInternet')}</div>`));
   });
